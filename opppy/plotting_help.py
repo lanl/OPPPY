@@ -15,7 +15,6 @@ Basic plotting help functions
   not_math_name
   str_vector_to_float_vector
   get_file_data
-  get_value
   logplot
   get_plot_limits
   get_value_location
@@ -28,11 +27,8 @@ Basic plotting help functions
 # Useful helper functions for plotting
 ####################################################
 
-import sys
 import numpy as np
 import matplotlib.pyplot as plt
-import re
-import ast
 
 # Remove empty legend box on all plots
 plt.rcParams['legend.frameon']=False
@@ -154,90 +150,6 @@ def get_file_data(file_name):
     # return the data
     return file_data;
 
-
-####################################################
-
-def get_value(y_value_name, names, data):
-    '''
-    This function evaluates a function string given a list of names and the data values associated with those names. 
-
-    arguments:
-        y_value_name is a math operations supported string (e.g. pow(x))
-        names is a list of names associated with the data (e.g. [x])
-        data is a list of data associated with the names (e.g. [2.0])
-
-    In the example arguments above the function would return 4 (or pow(2,2))
-    '''
-    function_string = y_value_name
-
-# parse the y_value_name for unique data names
-    ynames = re.findall(r"[+-]?\d+\.\d+|\w+",y_value_name)
-# print ynames
-    unique_ynames = []
-    for name in ynames:
-        if name not in unique_ynames and not_math_name(name) and is_not_number(name):
-            unique_ynames.append(name)
-
-    if(len(unique_ynames)>5):
-        print("Error: only 5 unique variables are allowed in yvalue functions:")
-        sys.exit()
-
-    #print unique_ynames
-    # change and set the value names in the function string
-    i=1
-    for value_name in unique_ynames:
-        found_name = False
-        for name, value in zip(names, data):
-            if(name.rstrip('\n') == value_name or is_number(value_name)):
-                found_name = True
-                if(i == 1):
-                    i=i+1
-                    function_string = function_string.replace(value_name,'a')
-                    if(is_number(value_name)):
-                        a = float(value_name)
-                        break
-                    else:
-                        a = value
-                elif(i == 2):
-                    i=i+1
-                    function_string = function_string.replace(value_name,'b')
-                    if(is_number(value_name)):
-                        b = float(value_name)
-                        break
-                    else:
-                        b = value
-                elif(i == 3):
-                    i=i+1
-                    function_string = function_string.replace(value_name,'c')
-                    if(is_number(value_name)):
-                        c = float(value_name)
-                        break
-                    else:
-                        c = value
-                elif(i == 4):
-                    i=i+1
-                    function_string = function_string.replace(value_name,'d')
-                    if(is_number(value_name)):
-                        d = float(value_name)
-                        break
-                    else:
-                        d = value
-                elif(i == 5):
-                    i=i+1
-                    function_string = function_string.replace(value_name,'e')
-                    if(is_number(value_name)):
-                        e = float(value_name)
-                        break
-                    else:
-                        e = value
-        if( not found_name):
-            print("y_value_name = ", value_name," was not found")
-            sys.exit()
-    # Convert the function string to a function
-    # print y_value_name, function_string
-    function = ast.parse(function_string).compile()
-    # return the function evaluation
-    return eval(function)
 
 ####################################################
 
