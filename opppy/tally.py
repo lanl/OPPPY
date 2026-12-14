@@ -23,8 +23,6 @@ Utilities to extract cycle tally data
 #----------------------------------------------------------#
 
 import sys
-import io
-import os
 import math
 import datetime
 import platform

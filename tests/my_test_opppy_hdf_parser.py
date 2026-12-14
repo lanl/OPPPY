@@ -1,6 +1,5 @@
 # a simple example opppy hdf parser
 import sys
-import re
 import h5py
 
 sys.path.append('..')

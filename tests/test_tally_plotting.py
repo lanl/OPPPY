@@ -14,7 +14,6 @@ import os
 dir_path = os.path.dirname(os.path.realpath(__file__))+"/"
 
 import unittest
-import shlex
 
 from opppy.plot_dictionary import plot_dictionary
 from opppy.tally import append_tally_dictionary

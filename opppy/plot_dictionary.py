@@ -14,8 +14,7 @@ Dictionary Plotting class
 
 '''
 import matplotlib.pyplot as plt
-import matplotlib.axes as axes
-import string, sys, os
+import sys
 import numpy as np
 import re
 import argparse
@@ -60,10 +59,11 @@ class plot_dictionary():
         
         try:
             data = dictionary[args.dictionary_name]
-            x = data[args.x_value_name]
+            # a missing key raises a KeyError and the data is reported as unavailable
+            data[args.x_value_name]
             if not (args.y_value_names[0] == "select_key"):
                 for yname in args.y_value_names:
-                    y = data[yname]
+                    data[yname]
             return True
         except:
             try:
@@ -127,7 +127,6 @@ class plot_dictionary():
             found_arrival = False
             last_x = []
             last_y = []
-            last_z = []
             for yname in args.y_value_names:
                 # clean file names
                 if(args.data_file_name is not None):
@@ -282,7 +281,7 @@ class plot_dictionary():
         if(args.log_y):
             plt.yscale("log")
         if(args.figure_name is not None):
-            fig = plt.savefig(args.figure_name, dpi=args.figure_resolution)
+            plt.savefig(args.figure_name, dpi=args.figure_resolution)
             print("Plot save as -- "+args.figure_name)
         elif(not args.hide_plot):
             warnings.filterwarnings("ignore")

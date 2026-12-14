@@ -1,6 +1,5 @@
 # a simple example opppy tally parser
 import sys
-import re
 from numpy import array
 
 sys.path.append('..')

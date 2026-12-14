@@ -10,8 +10,6 @@ import sys
 
 sys.path.append('..')
 
-import unittest
-import shlex
 import os
 
 # suppress plotting for pytest

@@ -319,7 +319,6 @@ class interactive_output_parser:
 
         option_parser = self.get_interactive_plot_parser()
         option = option_parser.parse_args(["--new"])
-        ptype = []
         while(1):
           if option.new or option.background:
             close()
@@ -329,13 +328,11 @@ class interactive_output_parser:
             ysize = 5
 
             try:
-                fig = figure(figsize=(xsize,ysize))
+                figure(figsize=(xsize,ysize))
             except:
                 plt.switch_backend('agg')
-                fig = figure(figsize=(xsize,ysize))
+                figure(figsize=(xsize,ysize))
     
-            xlog_flag = 0
-            ylog_flag = 0
     
             counter = 1
             labels = []
@@ -415,7 +412,7 @@ class interactive_output_parser:
                   for i in range(len(option.legend_labels)):
                       plabels[i] = option.legend_labels[i]
             if option.plot_size is not None:
-              fig = figure(figsize=(option.plot_size[0],option.plot_size[1]))
+              figure(figsize=(option.plot_size[0],option.plot_size[1]))
               if not option.hide_plot:
                 show(block=False)
     
@@ -1146,7 +1143,6 @@ class interactive_tally_parser:
 
         option_parser = self.get_interactive_plot_parser()
         option = option_parser.parse_args(["--new"])
-        ptype = []
         while(1):
           if option.new or option.background:
             close()
@@ -1156,13 +1152,11 @@ class interactive_tally_parser:
             ysize = 5
 
             try:
-                fig = figure(figsize=(xsize,ysize))
+                figure(figsize=(xsize,ysize))
             except:
                 plt.switch_backend('agg')
-                fig = figure(figsize=(xsize,ysize))
+                figure(figsize=(xsize,ysize))
     
-            xlog_flag = 0
-            ylog_flag = 0
     
             counter = 1
             labels = []
@@ -1288,7 +1282,7 @@ class interactive_tally_parser:
                   for i in range(len(option.legend_labels)):
                       plabels[i] = option.legend_labels[i]
             if option.plot_size is not None:
-              fig = figure(figsize=(option.plot_size[0],option.plot_size[1]))
+              figure(figsize=(option.plot_size[0],option.plot_size[1]))
               if not option.hide_plot:
                 show(block=False)
     

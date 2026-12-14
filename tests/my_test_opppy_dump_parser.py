@@ -1,6 +1,5 @@
 # a simple example opppy dump parser
 import sys
-import re
 from numpy import array
 from opppy.plotting_help import str_vector_to_float_vector
 

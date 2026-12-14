@@ -26,7 +26,6 @@ import matplotlib.pyplot as PyPlot
 import pickle
 from opppy.dump_utils import append_dumps, data2grid, data2grid3Dslice, data2gridbox, data2line2d, data2line3d, extract_series_2d, extract_series_2d_slice, extract_series_line, extract_series_point, point_value_1d, point_value_2d, point_value_3d
 import unittest
-import collections.abc
 
 class test_opppy_dump_utils(unittest.TestCase):
     def test_dump_parser(self):

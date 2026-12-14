@@ -24,8 +24,6 @@ Utilities to extract cycle data from outputs
 #----------------------------------------------------------#
 
 import sys
-import io
-import os
 import math
 import datetime
 import platform
@@ -256,7 +254,6 @@ def get_output_lines(filename,opening_string,closing_string, file_end_string=Non
         ["#cycle 1\nsome data here\n\n","#cycle 2\nsome more data here"]
 
     '''
-    output = []
     output_file = open(filename,'r')
     raw = output_file.readlines()
     cycle_lines = []

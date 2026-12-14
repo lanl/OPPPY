@@ -11,8 +11,6 @@ import os
 
 sys.path.append('..')
 
-import unittest
-import shlex
 import numpy as np
 
 import argparse
@@ -122,7 +120,7 @@ class ensight_opppy_dump_parser():
       for line in geom_lines:
           if "part" in line:
               part_count += 1
-              if part_count is not 1:
+              if part_count != 1:
                   print("Error: multiple parts found in geom file (this is currently not supported by this OPPPY parser")
                   sys.exit(0)
           if "coordinates" in line:

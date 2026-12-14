@@ -14,7 +14,6 @@ import os
 dir_path = os.path.dirname(os.path.realpath(__file__))+"/"
 
 import unittest, tempfile
-import shlex
 import io
 import contextlib
 import numpy as np

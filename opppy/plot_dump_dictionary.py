@@ -16,13 +16,12 @@ Dictionary Plotting class
 '''
 
 import matplotlib.pyplot as plt
-import matplotlib.axes as axes
 from matplotlib.colors import LogNorm, SymLogNorm
 from matplotlib.collections import PatchCollection
 from matplotlib.patches import Polygon
 from matplotlib.animation import FuncAnimation
 from matplotlib.animation import ArtistAnimation
-import string, sys, os
+import sys
 import numpy as np
 import re
 import warnings
@@ -280,7 +279,7 @@ class plot_1d_dump_dictionary():
         if(args.log_y):
             plt.yscale("log")
         if(args.figure_name is not None):
-            fig = plt.savefig(args.figure_name, dpi=args.figure_resolution)
+            plt.savefig(args.figure_name, dpi=args.figure_resolution)
             print("Plot save as -- "+args.figure_name)
         elif(not args.hide_plot):
             warnings.filterwarnings("ignore")
@@ -525,7 +524,7 @@ class plot_2d_dump_dictionary():
             plt.grid()
         
         if(args.figure_name is not None):
-            fig = plt.savefig(args.figure_name, bbox_inches='tight', dpi=args.figure_resolution)
+            plt.savefig(args.figure_name, bbox_inches='tight', dpi=args.figure_resolution)
             print("Plot save as -- "+args.figure_name)
         elif(not args.hide_plot):
             warnings.filterwarnings("ignore")
@@ -679,7 +678,7 @@ class plot_3d_dump_dictionary():
             plt.grid()
         
         if(args.figure_name is not None):
-            fig = plt.savefig(args.figure_name, dpi=args.figure_resolution)
+            plt.savefig(args.figure_name, dpi=args.figure_resolution)
             print("Plot save as -- "+args.figure_name)
         elif(not args.hide_plot):
             warnings.filterwarnings("ignore")
@@ -1062,7 +1061,7 @@ class plot_2d_series_dictionary():
                 print(dname, "min value ", vmin)
 
             # initialize the figure and axes
-            axes = plt.axes(xlim=(xmin,xmax), ylim=(ymin,ymax))
+            plt.axes(xlim=(xmin,xmax), ylim=(ymin,ymax))
                         
             if(args.x_label is not None):
                 plt.xlabel(args.x_label)

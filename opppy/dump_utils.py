@@ -541,11 +541,7 @@ def print_dump_dictionary_data(data):
         if key == 'appended_files' or key == 'version':
             continue
         print(key,":", end='\n  ')
-        keys = list(data[key].keys())
         print("keys:")
-        stride = 2
-        count = 0
-        total = len(list(data[key].keys()))
         for data_key in list(data[key].keys()):
             try:
                 len(data[key][data_key])
