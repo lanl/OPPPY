@@ -245,7 +245,7 @@ class plot_1d_dump_dictionary():
                 if(args.find_max_y):
                     print(data_name, "max y value ", x[y.index(max(y))], max(y))
                 if(args.find_min_y):
-                    print(data_name, "max y value ", x[y.index(min(y))], min(y))
+                    print(data_name, "min y value ", x[y.index(min(y))], min(y))
         
             if(args.last_point_only):
                 plt.plot(last_x, last_y, label = data_name)

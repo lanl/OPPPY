@@ -390,7 +390,7 @@ class interactive_output_parser:
             for yname in plot_args.y_value_names:
               x.append(array(data[plot_args.x_value_name]))
               ymin[-1] = array([ymin[-1],min(data[yname])]).min()
-              ymax[-1] = array([ymin[-1],max(data[yname])]).max()
+              ymax[-1] = array([ymax[-1],max(data[yname])]).max()
               plabels.append(label+" "+yname)
               if (option.no_y_names):
                   plabels[-1] = ''
@@ -1297,7 +1297,7 @@ class interactive_tally_parser:
             for yname in plot_args.y_value_names:
               x.append(array(data[plot_args.x_value_name]))
               ymin[-1] = array([ymin[-1],min(data[yname])]).min()
-              ymax[-1] = array([ymin[-1],max(data[yname])]).max()
+              ymax[-1] = array([ymax[-1],max(data[yname])]).max()
               plabels.append(label+" "+yname)
               if (option.no_y_names):
                   plabels[-1] = ''
@@ -1308,10 +1308,10 @@ class interactive_tally_parser:
             ymin = array(ymin)
             ymax = array(ymax)
             if last_xmin is not None:
-              xmin = min(last_xmin,xmin.min())
-              xmax = max(last_xmax,xmax.max())
-              ymin = min(last_ymin,ymin.min())
-              ymax = max(last_ymax,ymax.max())
+              xmin = array([last_xmin,xmin.min()]).min()
+              xmax = array([last_xmax,xmax.max()]).max()
+              ymin = array([last_ymin,ymin.min()]).min()
+              ymax = array([last_ymax,ymax.max()]).max()
             else:
               xmin = xmin.min()
               xmax = xmax.max()
