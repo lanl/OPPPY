@@ -280,3 +280,29 @@ class test_opppy_dump_utils(unittest.TestCase):
         print("Is data available", contour_series_ploter.is_data_available(args, series_data))
         # generate a plot given my plotting arguments, dictionary, and data name
         contour_series_ploter.plot_2d_series(args, series_data)
+
+    def test_2d_series_save_data(self):
+        '''
+        Test that the 2D series ploter can save its data to ASCII files
+        '''
+        import tempfile
+        from my_test_opppy_dump_parser import my_test_opppy_dump_parser
+
+        dump_parser = my_test_opppy_dump_parser()
+        data = [dump_parser.build_data_dictionary(dir_path+f) for f in
+                ["example_2d_dump.txt", "example_2d_dump_2.txt", "example_2d_dump_3.txt"]]
+        tracer_t, tracer_grid = extract_series_2d(data,'time',"temperature",['x','y'], npts=4)
+        series_data = series_pair(tracer_t, tracer_grid)
+
+        contour_series_ploter = plot_2d_series_dictionary()
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            base = os.path.join(tmp_dir, 'saved')
+            args = contour_series_ploter.parse_input_string('-x x -y y -d temperature -hp -sd '+base)
+            contour_series_ploter.plot_2d_series(args, series_data)
+            outfile = base+'_temperature.dat'
+            self.assertTrue(os.path.isfile(outfile))
+            with open(outfile) as f:
+                lines = f.readlines()
+            # one header and 4x4 values for each of the 3 series entries
+            self.assertEqual(len([l for l in lines if l.startswith('#')]), 3)
+            self.assertEqual(len([l for l in lines if not l.startswith('#')]), 3*16)

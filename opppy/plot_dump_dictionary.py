@@ -815,7 +815,7 @@ class plot_line_series_dictionary():
         
                         print('# ', index_key, header_xlabel, header_ylabel, file=outputfile)
                         for x_value, y_value in zip(x, y):
-                            outstring = "%.9e"%(index_value)+" %.9e"%(x_value)+" %.9e"%(y_value)+"\n"
+                            outstring = "%.9e"%(np.asarray(index_value).item())+" %.9e"%(x_value)+" %.9e"%(y_value)+"\n"
                             outputfile.write(outstring)
                 if(args.data_file_name is not None):
                     print("data saved as -- "+args.data_file_name+'_'+filename.split('/')[-1]+'.'+re.sub(r'[^\w]','',yname)+'.dat')
@@ -1019,7 +1019,9 @@ class plot_2d_series_dictionary():
             # find min and max of the data and write it to a file if necessary
             # clean file names
             if(args.data_file_name is not None):
-                outputfile = open(args.data_file_name+'_'+filename.split('/')[-1]+'.'+re.sub(r'[^\w]','',yname)+'.dat', 'w')
+                # a series spans several dumps so the name is built from the saved data name
+                outputfile_name = args.data_file_name+'_'+re.sub(r'[^\w]','',dname)+'.dat'
+                outputfile = open(outputfile_name, 'w')
 
             vmin=(np.array(series_data[0][dname])).min()
             vmax=(np.array(series_data[0][dname])).max()
@@ -1060,11 +1062,11 @@ class plot_2d_series_dictionary():
             
         
                     print('# ', index_key, header_xlabel, header_ylabel, dname, file=outputfile)
-                    for x_value, y_value, v_value in zip(x, y, v):
-                        outstring = "%.9e"%(index_value)+" %.9e"%(x_value)+" %.9e"%(y_value)+" %.9e"%(v_value)+"\n"
+                    for x_value, y_value, v_value in zip(x.ravel(), y.ravel(), v.ravel()):
+                        outstring = "%.9e"%(np.asarray(index_value).item())+" %.9e"%(x_value)+" %.9e"%(y_value)+" %.9e"%(v_value)+"\n"
                         outputfile.write(outstring)
             if(args.data_file_name is not None):
-                print("data saved as -- "+args.data_file_name+'_'+filename.split('/')[-1]+'.'+re.sub(r'[^\w]','',dname)+'.dat')
+                print("data saved as -- "+outputfile_name)
                 outputfile.close()
 
             if(args.find_max_value):
