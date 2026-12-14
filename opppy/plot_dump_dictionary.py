@@ -160,7 +160,7 @@ class plot_1d_dump_dictionary():
     
                     print('# ', header_xlabel, header_ylabel, time_str, file=outputfile)
                     for x_value, y_value in zip(x, y):
-                        outstring = "%.9e"%(x_value*scale_x)+" %.9e"%(y_value*scale_y)+"\n"
+                        outstring = "%.9e"%(x_value)+" %.9e"%(y_value)+"\n"
                         outputfile.write(outstring)
                 data_name = ''                    
                 if(args.data_file_name is not None):
@@ -475,9 +475,10 @@ class plot_2d_dump_dictionary():
                     args.x_limits = [min(x),max(x)]
                 if args.y_limits is None:
                     args.y_limits = [min(y),max(y)]
-                griddata = data2gridbox(dictionary, xname, yname, data_name, args.x_limits[0], 
-                        args.y_limits[0], args.x_limits[1], args.y_limits[1], args.num_grid, 
-                        args.interp_method)
+                griddata = data2gridbox(dictionary, xname, yname, data_name,
+                        args.x_limits[0]/args.scale_x, args.y_limits[0]/args.scale_y,
+                        args.x_limits[1]/args.scale_x, args.y_limits[1]/args.scale_y,
+                        args.num_grid, args.interp_method)
             else:
                 if(dictionary[data_name].ndim == 2 and
                    dictionary[data_name].shape[1] == dictionary[xname].shape[0] and 
@@ -489,11 +490,11 @@ class plot_2d_dump_dictionary():
 
           
             if args.log_scale:
-                plt.imshow(griddata[data_name], norm=LogNorm(vmin,vmax) if vmin>0 else
+                plt.imshow(griddata[data_name]*args.scale_value, norm=LogNorm(vmin,vmax) if vmin>0 else
                                     SymLogNorm(linthresh=1.e-3,linscale=1.0,vmin=vmin,vmax=vmax), 
-                           extent=(griddata[xname].min(),griddata[xname].max(),griddata[yname].min(),griddata[yname].max()), origin='lower', cmap='jet')
+                           extent=(griddata[xname].min()*args.scale_x,griddata[xname].max()*args.scale_x,griddata[yname].min()*args.scale_y,griddata[yname].max()*args.scale_y), origin='lower', cmap='jet')
             else:
-                plt.imshow(griddata[data_name], vmin=vmin, vmax=vmax, extent=(griddata[xname].min(),griddata[xname].max(),griddata[yname].min(),griddata[yname].max()), origin='lower', cmap='jet')
+                plt.imshow(griddata[data_name]*args.scale_value, vmin=vmin, vmax=vmax, extent=(griddata[xname].min()*args.scale_x,griddata[xname].max()*args.scale_x,griddata[yname].min()*args.scale_y,griddata[yname].max()*args.scale_y), origin='lower', cmap='jet')
             plt.colorbar()
 
 
@@ -636,7 +637,7 @@ class plot_3d_dump_dictionary():
             print("data saved as -- "+args.data_file_name+'_'+re.sub(r'[^\w]','',data_name)+'.dat')
             outputfile.close()
         
-        griddata = data2grid3Dslice(dictionary, xname, yname, zname, data_name, args.z_slice,
+        griddata = data2grid3Dslice(dictionary, xname, yname, zname, data_name, args.z_slice/args.scale_z,
                 args.num_grid, args.interp_method)
 
         if(args.data_bounds):
@@ -644,11 +645,11 @@ class plot_3d_dump_dictionary():
             vmax = args.data_bounds[1]
         
         if args.log_scale:
-            plt.imshow(griddata[data_name], norm=LogNorm(vmin,vmax) if vmin>0 else
+            plt.imshow(griddata[data_name]*args.scale_value, norm=LogNorm(vmin,vmax) if vmin>0 else
                                     SymLogNorm(linthresh=1.e-3,linscale=1.0,vmin=vmin,vmax=vmax), 
-                       extent=(griddata[xname].min(),griddata[xname].max(),griddata[yname].min(),griddata[yname].max()), origin='lower', cmap='jet')
+                       extent=(griddata[xname].min()*args.scale_x,griddata[xname].max()*args.scale_x,griddata[yname].min()*args.scale_y,griddata[yname].max()*args.scale_y), origin='lower', cmap='jet')
         else:
-            plt.imshow(griddata[data_name], vmin=vmin,vmax=vmax, extent=(griddata[xname].min(),griddata[xname].max(),griddata[yname].min(),griddata[yname].max()), origin='lower', cmap='jet')
+            plt.imshow(griddata[data_name]*args.scale_value, vmin=vmin,vmax=vmax, extent=(griddata[xname].min()*args.scale_x,griddata[xname].max()*args.scale_x,griddata[yname].min()*args.scale_y,griddata[yname].max()*args.scale_y), origin='lower', cmap='jet')
         plt.colorbar()
         
         if(args.find_max_value):
@@ -777,6 +778,7 @@ class plot_line_series_dictionary():
                     args.scale_y = [args.scale_y[-1]]*len(series_pairs)
 
 
+            xmin = None
             for series_pair, filename, scale_x, scale_y in zip(series_pairs, data_names,args.scale_x,args.scale_y):
                 series_data = series_pair.grid
                 index_key =  next(iter(series_pair.index))
@@ -785,23 +787,17 @@ class plot_line_series_dictionary():
                 if(args.data_file_name is not None):
                     outputfile = open(args.data_file_name+'_'+filename.split('/')[-1]+'.'+re.sub(r'[^\w]','',yname)+'.dat', 'w')
 
-                xmin=(np.array(series_data[0][xname])).min()
-                xmax=(np.array(series_data[0][xname])).max()
-                ymin=(np.array(series_data[0][yname])).min()
-                ymax=(np.array(series_data[0][yname])).max()
                 for data, index_value in zip(series_data, series_pair.index[index_key]):
-                    x = np.array(data[xname])
-                    y = np.array(data[yname])
-                    xmin = np.array([x.min(),xmin]).min()
-                    xmax = np.array([x.max(),xmax]).max()
-                    ymin = np.array([y.min(),ymin]).min()
-                    ymax = np.array([y.max(),ymax]).max()
-                    x = x*scale_x
-                    y = y*scale_y
-                    xmin = xmin*scale_x
-                    xmax = xmax*scale_x
-                    ymin = ymin*scale_y
-                    ymax = ymax*scale_y
+                    # apply scaling before taking the limits so negative scales are handled
+                    x = np.array(data[xname])*scale_x
+                    y = np.array(data[yname])*scale_y
+                    if xmin is None:
+                        xmin, xmax, ymin, ymax = x.min(), x.max(), y.min(), y.max()
+                    else:
+                        xmin = min(x.min(), xmin)
+                        xmax = max(x.max(), xmax)
+                        ymin = min(y.min(), ymin)
+                        ymax = max(y.max(), ymax)
                     if(args.data_file_name is not None):
                         if(args.x_label is not None):
                             header_xlabel = args.x_label

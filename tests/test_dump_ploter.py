@@ -331,3 +331,77 @@ class test_opppy_dump_utils(unittest.TestCase):
         np.testing.assert_allclose(image.get_extent(), (2., 10., 3., 6.))
         np.testing.assert_allclose(image.get_array().max(), 43.)
         PyPlot.close('all')
+
+    def test_2d_scaling(self):
+        '''
+        Test that the 2D dump ploter scales the image, color limits, and extent
+        '''
+        from my_test_opppy_dump_parser import my_test_opppy_dump_parser
+        dump_parser = my_test_opppy_dump_parser()
+        data = dump_parser.build_data_dictionary(dir_path+"example_2d_dump.txt")
+
+        dump_2d_ploter = plot_2d_dump_dictionary()
+        # the example data spans x=[1,5], y=[1,2] and temperature=[3.1,4.1]
+        args = dump_2d_ploter.parse_input_string('-x x -y y -d temperature -hp -sv 10 -sx 2 -sy 3')
+        PyPlot.close('all')
+        dump_2d_ploter.plot_2d(args, data)
+        image = PyPlot.gci()
+        np.testing.assert_allclose(image.get_clim(), (31., 41.))
+        np.testing.assert_allclose(image.get_extent(), (2., 10., 3., 6.))
+        np.testing.assert_allclose([image.get_array().min(), image.get_array().max()], (31., 41.))
+        PyPlot.close('all')
+
+    def test_3d_slice_scaling(self):
+        '''
+        Test that the 3D slice ploter scales the image, color limits, extent and slice location
+        '''
+        from my_test_opppy_dump_parser import my_test_opppy_dump_parser
+        dump_parser = my_test_opppy_dump_parser()
+        data = dump_parser.build_data_dictionary(dir_path+"example_dump.txt")
+
+        dump_3d_ploter = plot_3d_dump_dictionary()
+        # a scaled slice location of 3.0 is z=2 in the dump, which has temperatures [10.1, 14.1]
+        args = dump_3d_ploter.parse_input_string('-x x -y y -z z -zs 3.0 -d temperature -hp -sv 10 -sx 2 -sy 3 -sz 1.5')
+        PyPlot.close('all')
+        dump_3d_ploter.plot_3d_slice(args, data)
+        image = PyPlot.gci()
+        np.testing.assert_allclose(image.get_extent(), (2., 10., 3., 6.))
+        np.testing.assert_allclose([image.get_array().min(), image.get_array().max()], (101., 141.))
+        PyPlot.close('all')
+
+    def test_1d_save_data_scaling(self):
+        '''
+        Test that the 1D ploter scales saved data only once
+        '''
+        import tempfile
+        data = {'x': np.array([1., 2., 3.]), 'y': np.array([4., 5., 6.])}
+        dump_1d_ploter = plot_1d_dump_dictionary()
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            base = os.path.join(tmp_dir, 'saved')
+            args = dump_1d_ploter.parse_input_string('-x x -y y -hp -sx 2 -sy 10 -sd '+base)
+            dump_1d_ploter.plot_1d(args, [data], ['case'])
+            saved = np.loadtxt(base+'_case.y.dat')
+        np.testing.assert_allclose(saved, [[2., 40.], [4., 50.], [6., 60.]])
+        PyPlot.close('all')
+
+    def test_line_series_scaling(self):
+        '''
+        Test that the line series ploter scales its axes limits once for all entries
+        '''
+        from my_test_opppy_dump_parser import my_test_opppy_dump_parser
+        dump_parser = my_test_opppy_dump_parser()
+        data = [dump_parser.build_data_dictionary(dir_path+f) for f in
+                ["example_1d_dump.txt", "example_1d_dump_2.txt", "example_1d_dump_3.txt"]]
+        tracer_t, tracer_grid = extract_series_line(data,'time',"temperature",['x'], [1.0],  [5.0], npts=5)
+        series_data = [series_pair(tracer_t, tracer_grid)]
+        temperatures = np.concatenate([np.ravel(g['temperature']) for g in tracer_grid])
+
+        line_series_ploter = plot_line_series_dictionary()
+        args = line_series_ploter.parse_input_string('-x distance -y temperature -hp -sx 2 -sy 10')
+        PyPlot.close('all')
+        line_series_ploter.plot_1d_series(args, series_data, ['temperature_series'])
+        axes = PyPlot.gca()
+        # the distance along the 1 to 5 line is 0 to 4
+        np.testing.assert_allclose(axes.get_xlim(), (0., 8.))
+        np.testing.assert_allclose(axes.get_ylim(), (10*temperatures.min(), 10*temperatures.max()))
+        PyPlot.close('all')
