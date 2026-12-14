@@ -354,10 +354,7 @@ class interactive_output_parser:
                 print()
                 plot_args.y_value_names = get_key_num_vec(keys)
     
-          last_xmin = None
-          last_xmax = None
-          last_ymin = None
-          last_ymax = None
+          last_limits = None
 
           if len(plot_args.scale_x) != len(dictionary_data):
               if len(plot_args.scale_x) == 0:
@@ -375,49 +372,18 @@ class interactive_output_parser:
           for dictionary, name, scale_x, scale_y in zip(dictionary_data, dictionary_names, plot_args.scale_x, plot_args.scale_y):
             data = dictionary[plot_args.dictionary_name]
     
-            xmin = []
-            xmax = []
-            ymin = []
-            ymax = []
             plabels = []
             x = []
             y = []
-            xmin.append(min(data[plot_args.x_value_name]))
-            xmax.append(max(data[plot_args.x_value_name]))
-            ymin.append(min(data[plot_args.y_value_names[0]]))
-            ymax.append(max(data[plot_args.y_value_names[0]]))
-            # material specific plot
             for yname in plot_args.y_value_names:
               x.append(array(data[plot_args.x_value_name]))
-              ymin[-1] = array([ymin[-1],min(data[yname])]).min()
-              ymax[-1] = array([ymax[-1],max(data[yname])]).max()
               plabels.append(label+" "+yname)
               if (option.no_y_names):
                   plabels[-1] = ''
               y.append(array(data[yname]))
-    
-            xmin = array(xmin)
-            xmax = array(xmax)
-            ymin = array(ymin)
-            ymax = array(ymax)
-            if last_xmin is not None:
-              xmin = array([last_xmin,xmin.min()]).min()
-              xmax = array([last_xmax,xmax.max()]).max()
-              ymin = array([last_ymin,ymin.min()]).min()
-              ymax = array([last_ymax,ymax.max()]).max()
-            else:
-              xmin = xmin.min()
-              xmax = xmax.max()
-              ymin = ymin.min()
-              ymax = ymax.max()
-            last_xmin = xmin
-            last_xmax = xmax
-            last_ymin = ymin
-            last_ymax = ymax
-            xmin = xmin*scale_x
-            xmax = xmax*scale_x
-            ymin = ymin*scale_y
-            ymax = ymax*scale_y
+
+            last_limits = get_plot_limits(x[0], y, scale_x, scale_y, last_limits)
+            xmin, xmax, ymin, ymax = last_limits
     
             xlab = plot_args.x_label
             ylab = plot_args.y_label
@@ -1262,10 +1228,7 @@ class interactive_tally_parser:
                 print()
                 plot_args.y_value_names = get_key_num_vec(keys)
     
-          last_xmin = None
-          last_xmax = None
-          last_ymin = None
-          last_ymax = None
+          last_limits = None
           
           if len(plot_args.scale_x) != len(dictionary_data):
               if len(plot_args.scale_x) == 0:
@@ -1282,49 +1245,18 @@ class interactive_tally_parser:
           for dictionary, name, scale_x, scale_y in zip(dictionary_data, dictionary_names, plot_args.scale_x, plot_args.scale_y):
             data = dictionary[plot_args.dictionary_name]
     
-            xmin = []
-            xmax = []
-            ymin = []
-            ymax = []
             plabels = []
             x = []
             y = []
-            xmin.append(min(data[plot_args.x_value_name]))
-            xmax.append(max(data[plot_args.x_value_name]))
-            ymin.append(min(data[plot_args.y_value_names[0]]))
-            ymax.append(max(data[plot_args.y_value_names[0]]))
-            # material specific plot
             for yname in plot_args.y_value_names:
               x.append(array(data[plot_args.x_value_name]))
-              ymin[-1] = array([ymin[-1],min(data[yname])]).min()
-              ymax[-1] = array([ymax[-1],max(data[yname])]).max()
               plabels.append(label+" "+yname)
               if (option.no_y_names):
                   plabels[-1] = ''
               y.append(array(data[yname]))
-    
-            xmin = array(xmin)
-            xmax = array(xmax)
-            ymin = array(ymin)
-            ymax = array(ymax)
-            if last_xmin is not None:
-              xmin = array([last_xmin,xmin.min()]).min()
-              xmax = array([last_xmax,xmax.max()]).max()
-              ymin = array([last_ymin,ymin.min()]).min()
-              ymax = array([last_ymax,ymax.max()]).max()
-            else:
-              xmin = xmin.min()
-              xmax = xmax.max()
-              ymin = ymin.min()
-              ymax = ymax.max()
-            last_xmin = xmin
-            last_xmax = xmax
-            last_ymin = ymin
-            last_ymax = ymax
-            xmin = xmin*scale_x
-            xmax = xmax*scale_x
-            ymin = ymin*scale_y
-            ymax = ymax*scale_y
+
+            last_limits = get_plot_limits(x[0], y, scale_x, scale_y, last_limits)
+            xmin, xmax, ymin, ymax = last_limits
     
             xlab = plot_args.x_label
             ylab = plot_args.y_label

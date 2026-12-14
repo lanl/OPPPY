@@ -17,6 +17,7 @@ Basic plotting help functions
   get_file_data
   get_value
   logplot
+  get_plot_limits
   add_plot_options
   add_2d_plot_options
 '''
@@ -261,6 +262,25 @@ def logplot(xlog,ylog,x,y,label):
       plt.semilogy(x,y,label=label) 
     else:
       plt.plot(x,y,label=label) 
+
+def get_plot_limits(x, y_list, scale_x=1.0, scale_y=1.0, previous=None):
+    '''
+    Compute scaled (xmin, xmax, ymin, ymax) plot limits for one data set.
+
+    x         -- x data
+    y_list    -- list of y data series that share x
+    scale_x   -- multiplier applied to x before the limits are taken
+    scale_y   -- multiplier applied to every y series before the limits are taken
+    previous  -- optional (xmin, xmax, ymin, ymax) already scaled limits from
+                 earlier data sets, which are widened to include this one
+    '''
+    xs = np.asarray(x)*scale_x
+    ys = np.concatenate([np.ravel(np.asarray(y)*scale_y) for y in y_list])
+    limits = (xs.min(), xs.max(), ys.min(), ys.max())
+    if previous is not None:
+        limits = (min(previous[0], limits[0]), max(previous[1], limits[1]),
+                  min(previous[2], limits[2]), max(previous[3], limits[3]))
+    return limits
 
 def add_plot_options(parser):
     '''
