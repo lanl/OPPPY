@@ -11,7 +11,6 @@ import sys
 sys.path.append('..')
 
 import unittest
-from test import support
 import shlex
 import os
 
@@ -22,7 +21,8 @@ if(not SHOW_PLOTS):
     matplotlib.use('Agg')
 
 
-from opppy.interactive_utils import *
+import argparse
+from opppy.interactive_utils import interactive_dump_parser, interactive_output_parser, interactive_tally_parser
 
 '''
 This is an example interactive parser that can be build up with OPPPY

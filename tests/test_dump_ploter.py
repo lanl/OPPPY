@@ -15,9 +15,9 @@ import os
 dir_path = os.path.dirname(os.path.realpath(__file__))+"/"
 
 import unittest
-from test import support
 
-from opppy.plot_dump_dictionary import *
+from opppy.dump_utils import extract_series_2d, extract_series_2d_slice, extract_series_line, extract_series_point
+from opppy.plot_dump_dictionary import plot_1d_dump_dictionary, plot_2d_dump_dictionary, plot_2d_series_dictionary, plot_3d_dump_dictionary, plot_line_series_dictionary, series_pair
 
 class test_opppy_dump_utils(unittest.TestCase):
 

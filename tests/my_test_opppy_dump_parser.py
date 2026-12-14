@@ -1,11 +1,11 @@
 # a simple example opppy dump parser
 import sys
 import re
-from numpy import *
+from numpy import array
+from opppy.plotting_help import str_vector_to_float_vector
 
 sys.path.append('..')
 
-from opppy.plotting_help import *
 
 class my_test_opppy_dump_parser():
     '''

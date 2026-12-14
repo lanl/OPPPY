@@ -16,8 +16,9 @@ OPPPY_UPGOLDS = os.getenv("OPPPY_UPGOLDS", 'False').lower() in ('true', '1', 't'
 
 import unittest
 
-from opppy.output import *
-from opppy.tally import *
+import pickle
+from opppy.output import extract_cycle_data
+from opppy.tally import append_tally_dictionary
 
 class test_opppy_tally(unittest.TestCase):
  

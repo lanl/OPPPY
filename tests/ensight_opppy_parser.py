@@ -12,12 +12,12 @@ import os
 sys.path.append('..')
 
 import unittest
-from test import support
 import shlex
 import numpy as np
 
-from opppy.interactive_utils import *
-from opppy.plotting_help import *
+import argparse
+from opppy.interactive_utils import interactive_dump_parser
+from opppy.plotting_help import str_vector_to_int_vector
 
 
 '''

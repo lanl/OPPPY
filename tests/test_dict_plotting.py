@@ -16,8 +16,8 @@ dir_path = os.path.dirname(os.path.realpath(__file__))+"/"
 import unittest, tempfile
 import shlex
 
-from opppy.output import *
-from opppy.plot_dictionary import *
+from opppy.output import append_output_dictionary
+from opppy.plot_dictionary import plot_dictionary
 from opppy.version import __version__
 
 class test_dict_plotting(unittest.TestCase):

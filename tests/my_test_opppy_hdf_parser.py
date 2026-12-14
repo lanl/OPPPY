@@ -2,11 +2,9 @@
 import sys
 import re
 import h5py
-from numpy import *
 
 sys.path.append('..')
 
-from opppy.plotting_help import *
 
 class my_test_opppy_hdf_parser():
     '''
