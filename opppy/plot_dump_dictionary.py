@@ -30,7 +30,7 @@ import argparse
 import shlex
 from collections import namedtuple
 
-from opppy.plotting_help import add_plot_options, add_2d_plot_options
+from opppy.plotting_help import add_plot_options, add_2d_plot_options, get_value_location
 from opppy.dump_utils import data2gridbox, data2grid, data2grid3Dslice
 
 series_pair = namedtuple("pair", ['index', 'grid'])
@@ -215,10 +215,7 @@ class plot_1d_dump_dictionary():
                         last_y.append(y[-1])
                 
                 data_name += time_str
-                if(args.plot_max):
-                    last_y.append(sum(sorted(y,reverse=True)[0:2])/3.0)
-                    last_x.append(x[-1])
-                elif(args.plot_arrival):
+                if(args.plot_arrival):
                     continue
                 elif(data_line_color != '' and data_line_type != ''):
                     plt.plot(x,y,label = data_name, linestyle = data_line_type, color = data_line_color)
@@ -229,6 +226,12 @@ class plot_1d_dump_dictionary():
                 else:
                     plt.plot(x,y,label = data_name)
         
+                if(args.plot_max):
+                    max_index = np.argmax(y)
+                    color = plt.gca().lines[-1].get_color()
+                    print(data_name, "max y= ", y[max_index], " @ x=", x[max_index])
+                    plt.plot(x[max_index], y[max_index], linestyle='None', color=color, marker='x', label = data_name + " max y="+str(y[max_index])+" @ x="+str(x[max_index]))
+
                 if(args.plot_arrival):
                     last_x = x[0]
                     last_y = y[0]
@@ -242,13 +245,13 @@ class plot_1d_dump_dictionary():
                         last_y = y_value
         
                 if(args.find_max_y):
-                    print(data_name, "max y value ", x[y.index(max(y))], max(y))
+                    print(data_name, "max y value ", x[np.argmax(y)], y.max())
                 if(args.find_min_y):
-                    print(data_name, "min y value ", x[y.index(min(y))], min(y))
+                    print(data_name, "min y value ", x[np.argmin(y)], y.min())
         
             if(args.last_point_only):
                 plt.plot(last_x, last_y, label = data_name)
-            elif(args.plot_arrival or args.plot_max):
+            elif(args.plot_arrival):
                 print(last_x, last_y)
                 plt.plot(last_x, last_y, label = data_name)
         
@@ -499,9 +502,9 @@ class plot_2d_dump_dictionary():
 
 
         if(args.find_max_value):
-            print(data_name, "max value ", x[y.index(max(data))], x[y.index(max(data))], max(data))
+            print(data_name, "max value ", *get_value_location(data, [x, y]), data.max())
         if(args.find_min_value):
-            print(data_name, "min value ", x[y.index(min(data))], x[y.index(min(data))], min(data))
+            print(data_name, "min value ", *get_value_location(data, [x, y], np.argmin), data.min())
         
         if args.plot_title is not None:
             plt.title(bytes(args.plot_title, "utf-8").decode("unicode_escape"))
@@ -653,9 +656,9 @@ class plot_3d_dump_dictionary():
         plt.colorbar()
         
         if(args.find_max_value):
-            print(data_name, "max value ", x[y.index(max(data))], x[y.index(max(data))], max(data))
+            print(data_name, "max value ", *get_value_location(data, [x, y, z]), data.max())
         if(args.find_min_value):
-            print(data_name, "min value ", x[y.index(min(data))], x[y.index(min(data))], min(data))
+            print(data_name, "min value ", *get_value_location(data, [x, y, z], np.argmin), data.min())
         
         if args.plot_title is not None:
             plt.title(args.plot_title)

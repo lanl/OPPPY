@@ -18,6 +18,7 @@ Basic plotting help functions
   get_value
   logplot
   get_plot_limits
+  get_value_location
   add_plot_options
   add_2d_plot_options
 '''
@@ -282,6 +283,28 @@ def get_plot_limits(x, y_list, scale_x=1.0, scale_y=1.0, previous=None):
                   min(previous[2], limits[2]), max(previous[3], limits[3]))
     return limits
 
+def get_value_location(data, coords, find=np.argmax):
+    '''
+    Find the location of the extreme value in a data set.
+
+    data    -- data values, either one value per point or a 2D grid
+    coords  -- list of coordinate arrays (x, y, ...), either one array per
+               point (same shape as data) or, for a 2D grid, 1D axes ordered
+               to match data[y][x]
+    find    -- np.argmax (default) or np.argmin
+
+    returns a tuple with the coordinates of the extreme value
+    '''
+    data = np.asarray(data)
+    coords = [np.asarray(c) for c in coords]
+    index = np.unravel_index(find(data), data.shape)
+    if all(c.shape == data.shape for c in coords):
+        return tuple(c[index] for c in coords)
+    if data.ndim == len(coords) and all(c.ndim == 1 and c.shape[0] == data.shape[data.ndim-1-k]
+                                        for k, c in enumerate(coords)):
+        return tuple(c[index[data.ndim-1-k]] for k, c in enumerate(coords))
+    raise ValueError("coordinates do not match the shape of the data")
+
 def add_plot_options(parser):
     '''
     This function add general plotting options to an argparser object
@@ -297,10 +320,10 @@ def add_plot_options(parser):
     parser.add_argument('-ylab','--ylabl', dest='y_label', help='y axis label')
     parser.add_argument('-nyn','--no_y_names', dest='no_y_names', help='prevent y_names from the key', nargs='?', type=bool, default=False, const=True )
     parser.add_argument('-lpo','--last_point_only', dest='last_point_only', help='only plot the last data point', nargs='?', type=bool, default=False, const=True )
-    parser.add_argument('-ltv','--last_time_value', dest='last_time_value', help='only plot the last time value', nargs=1, type=float)
+    parser.add_argument('-ltv','--last_time_value', dest='last_time_value', help='only plot the last time value', type=float)
     parser.add_argument('-fr','--figure_resolution', dest='figure_resolution', help='figure resolution in  dpi', nargs='?', type=float, default=300.0)
     parser.add_argument('-fs','--font_size', dest='font_size', help='set the plot font size', type=float, default=None, nargs="?")
-    parser.add_argument('-yev','--y_exceeds_value', dest='y_exceeds_value', help='y arrival value', nargs=1, type=float, default=0.0)
+    parser.add_argument('-yev','--y_exceeds_value', dest='y_exceeds_value', help='y arrival value', type=float, default=0.0)
     parser.add_argument('-sy','--scale_y', dest='scale_y', help='scale y values', type=float, default=[], action="append")
     parser.add_argument('-sx','--scale_x', dest='scale_x', help='scale x values', type=float, default=[], action="append")
     parser.add_argument('-sz','--scale_z', dest='scale_z', help='scale z values', type=float, default=[], action="append")

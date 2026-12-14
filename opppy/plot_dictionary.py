@@ -214,10 +214,7 @@ class plot_dictionary():
                 if(args.font_size is not None):
                     plt.rcParams.update({'font_size':args.font_size})
                 
-                if(args.plot_max):
-                    last_y.append(sum(sorted(y,reverse=True)[0:2])/3.0)
-                    last_x.append(x[-1])
-                elif(data_line_color != '' and data_line_type != ''):
+                if(data_line_color != '' and data_line_type != ''):
                     plt.plot(x,y,label = data_name, linestyle = data_line_type, color = data_line_color)
                 elif(data_line_color != '' ):
                     plt.plot(x,y,label = data_name, color = data_line_color)
@@ -226,6 +223,12 @@ class plot_dictionary():
                 else:
                     plt.plot(x,y,label = data_name)
         
+                if(args.plot_max):
+                    max_index = np.argmax(y)
+                    color = plt.gca().lines[-1].get_color()
+                    print(data_name, "max y= ", y[max_index], " @ x=", x[max_index])
+                    plt.plot(x[max_index], y[max_index], linestyle='None', color=color, marker='x', label = data_name + " max y="+str(y[max_index])+" @ x="+str(x[max_index]))
+
                 interp_x = x[0]
                 if(args.plot_arrival):
                     found_arrival = False
@@ -244,19 +247,15 @@ class plot_dictionary():
                         print("WARNING: y never exceeds y_exceeds_value="+str(args.y_exceeds_value));
         
                 if(args.find_max_y):
-                    print(data_name, "max y value ", x[y.index(max(y))], max(y))
+                    print(data_name, "max y value ", x[np.argmax(y)], y.max())
                 if(args.find_min_y):
-                    print(data_name, "min y value ", x[y.index(min(y))], min(y))
+                    print(data_name, "min y value ", x[np.argmin(y)], y.min())
         
             if(args.last_point_only):
                 plt.plot(last_x, last_y, label = data_name)
             elif(args.plot_arrival and found_arrival):
                 color=plt.gca().lines[-1].get_color()
                 plt.plot(interp_x, args.y_exceeds_value, linestyle=None, color=color, marker='o', label = data_name + " exceeds y="+str(args.y_exceeds_value)+" @ x="+str(interp_x))
-            elif(args.plot_max):
-                print("max y= "+str(last_y)+" @ x="+str(last_x))
-                color=plt.gca().lines[-1].get_color()
-                plt.plot(last_x, last_y, linestyle=None, color=color, marker='x', label = data_name + " max y="+str(last_y)+" @ x="+str(last_x))
         
         if(args.x_label is not None):
             plt.xlabel(args.x_label)

@@ -15,6 +15,10 @@ dir_path = os.path.dirname(os.path.realpath(__file__))+"/"
 
 import unittest, tempfile
 import shlex
+import io
+import contextlib
+import numpy as np
+import matplotlib.pyplot as plt
 
 from opppy.output import append_output_dictionary
 from opppy.plot_dictionary import plot_dictionary
@@ -55,3 +59,38 @@ class test_dict_plotting(unittest.TestCase):
 
     # generate a plot given my plotting arguments, dictionary, and data name
     ploter.plot_dict(args, [data], ["my_test_dict"])
+
+  def test_plot_max_and_find_max(self):
+    '''
+    Test that the max/min y values are found and plotted at the right location
+    '''
+    data = {'dens': {'time': np.array([0., 1., 2., 3.]), 'a': np.array([1., 5., 2., 0.5])}}
+    ploter = plot_dictionary()
+    args = ploter.parse_input_string("-dn dens -y a -x time -pm -fmaxy -fminy --hide_plot")
+    plt.close('all')
+    output = io.StringIO()
+    with contextlib.redirect_stdout(output):
+      ploter.plot_dict(args, [data], ["my_test_dict"])
+    lines = plt.gca().lines
+    # the curve and a marker at the max
+    self.assertEqual(len(lines), 2)
+    np.testing.assert_allclose(lines[0].get_ydata(), [1., 5., 2., 0.5])
+    np.testing.assert_allclose(lines[1].get_xdata(), [1.])
+    np.testing.assert_allclose(lines[1].get_ydata(), [5.])
+    self.assertEqual(lines[1].get_linestyle(), 'None')
+    self.assertIn("max y value  1.0 5.0", output.getvalue())
+    self.assertIn("min y value  3.0 0.5", output.getvalue())
+    plt.close('all')
+
+  def test_time_and_arrival_options(self):
+    '''
+    Test that the last time and arrival value options parse as numbers
+    '''
+    ploter = plot_dictionary()
+    args = ploter.parse_input_string("-dn dens -y a -x time -ltv 2.5 -yev 3.5")
+    self.assertEqual(args.last_time_value, 2.5)
+    self.assertEqual(args.y_exceeds_value, 3.5)
+    data = {'dens': {'time': np.array([0., 1., 2., 3.]), 'a': np.array([1., 5., 2., 0.5])}}
+    plt.close('all')
+    ploter.plot_dict(ploter.parse_input_string("-dn dens -y a -x time -ltv 1.5 -pa -yev 3.5 --hide_plot"), [data], ["my_test_dict"])
+    plt.close('all')

@@ -9,7 +9,9 @@ sys.path.append('..')
 
 import unittest
 
-from opppy.plotting_help import get_plot_limits
+import numpy as np
+
+from opppy.plotting_help import get_plot_limits, get_value_location
 
 class test_plotting_help(unittest.TestCase):
 
@@ -42,6 +44,17 @@ class test_plotting_help(unittest.TestCase):
     first = get_plot_limits([0., 1.], [[0., 1.]], scale_x=1., scale_y=1.)
     limits = get_plot_limits([0., 1.], [[0., 1.]], scale_x=10., scale_y=100., previous=first)
     self.assertEqual(tuple(limits), (0., 10., 0., 100.))
+
+  def test_value_location(self):
+    # one value per point
+    data = np.array([1., 5., 2.])
+    self.assertEqual(get_value_location(data, [np.array([10., 20., 30.]), np.array([1., 2., 3.])]), (20., 2.))
+    self.assertEqual(get_value_location(data, [np.array([10., 20., 30.]), np.array([1., 2., 3.])], np.argmin), (10., 1.))
+    # a 2D grid ordered data[y][x] with 1D axes
+    grid = np.array([[1., 2., 3.], [4., 9., 5.]])
+    self.assertEqual(get_value_location(grid, [np.array([10., 20., 30.]), np.array([100., 200.])]), (20., 200.))
+    with self.assertRaises(ValueError):
+      get_value_location(grid, [np.array([1., 2.]), np.array([1., 2.])])
 
 if __name__ == '__main__':
   unittest.main()
