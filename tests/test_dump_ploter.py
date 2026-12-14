@@ -7,6 +7,7 @@
 #        All rights reserved.
 # -----------------------------------------------------------------------------#
 import sys
+import numpy as np
 import matplotlib.pyplot as PyPlot
 
 sys.path.append('..')
@@ -306,3 +307,27 @@ class test_opppy_dump_utils(unittest.TestCase):
             # one header and 4x4 values for each of the 3 series entries
             self.assertEqual(len([l for l in lines if l.startswith('#')]), 3)
             self.assertEqual(len([l for l in lines if not l.startswith('#')]), 3*16)
+
+    def test_2d_series_scaling(self):
+        '''
+        Test that the 2D series ploter applies its scale options once to the
+        plotted data and limits, no matter how many series entries there are
+        '''
+        from my_test_opppy_dump_parser import my_test_opppy_dump_parser
+
+        dump_parser = my_test_opppy_dump_parser()
+        data = [dump_parser.build_data_dictionary(dir_path+f) for f in
+                ["example_2d_dump.txt", "example_2d_dump_2.txt", "example_2d_dump_3.txt"]]
+        tracer_t, tracer_grid = extract_series_2d(data,'time',"temperature",['x','y'], npts=4)
+        series_data = series_pair(tracer_t, tracer_grid)
+
+        contour_series_ploter = plot_2d_series_dictionary()
+        # the example data spans x=[1,5], y=[1,2] and temperature=[3.1,4.3]
+        args = contour_series_ploter.parse_input_string('-x x -y y -d temperature -hp -sv 10 -sx 2 -sy 3')
+        PyPlot.close('all')
+        contour_series_ploter.plot_2d_series(args, series_data)
+        image = PyPlot.gci()
+        np.testing.assert_allclose(image.get_clim(), (31., 43.))
+        np.testing.assert_allclose(image.get_extent(), (2., 10., 3., 6.))
+        np.testing.assert_allclose(image.get_array().max(), 43.)
+        PyPlot.close('all')

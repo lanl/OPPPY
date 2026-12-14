@@ -1023,33 +1023,21 @@ class plot_2d_series_dictionary():
                 outputfile_name = args.data_file_name+'_'+re.sub(r'[^\w]','',dname)+'.dat'
                 outputfile = open(outputfile_name, 'w')
 
-            vmin=(np.array(series_data[0][dname])).min()
-            vmax=(np.array(series_data[0][dname])).max()
-            xmin=(np.array(series_data[0][xname])).min()
-            xmax=(np.array(series_data[0][xname])).max()
-            ymin=(np.array(series_data[0][yname])).min()
-            ymax=(np.array(series_data[0][yname])).max()
-            bias = 0.0
+            vmin = None
             for data, index_value in zip(series_data, series_pair.index[index_key]):
-                v = np.array(data[dname])
-                x = np.array(data[xname])
-                y = np.array(data[yname])
-                vmin = np.array([v.min(),vmin]).min()
-                vmax = np.array([v.max(),vmax]).max()
-                xmin = np.array([x.min(),xmin]).min()
-                xmax = np.array([x.max(),xmax]).max()
-                ymin = np.array([y.min(),ymin]).min()
-                ymax = np.array([y.max(),ymax]).max()
-                # apply scaling
-                v = v*args.scale_value
-                x = x*args.scale_x
-                y = y*args.scale_y
-                vmin = vmin*args.scale_value
-                vmax = vmax*args.scale_value
-                xmin = xmin*args.scale_x
-                xmax = xmax*args.scale_x
-                ymin = ymin*args.scale_y
-                ymax = ymax*args.scale_y
+                # apply scaling before taking the limits so negative scales are handled
+                v = np.array(data[dname])*args.scale_value
+                x = np.array(data[xname])*args.scale_x
+                y = np.array(data[yname])*args.scale_y
+                if vmin is None:
+                    vmin, vmax, xmin, xmax, ymin, ymax = v.min(), v.max(), x.min(), x.max(), y.min(), y.max()
+                else:
+                    vmin = min(v.min(), vmin)
+                    vmax = max(v.max(), vmax)
+                    xmin = min(x.min(), xmin)
+                    xmax = max(x.max(), xmax)
+                    ymin = min(y.min(), ymin)
+                    ymax = max(y.max(), ymax)
                 if(args.data_file_name is not None):
                     if(args.x_label is not None):
                         header_xlabel = args.x_label
@@ -1101,11 +1089,11 @@ class plot_2d_series_dictionary():
                 vmax = args.data_bounds[1]
 
             if args.log_scale:
-                imshow = plt.imshow(series_pair.grid[0][dname], extent=(xmin,xmax,ymin,ymax),
+                imshow = plt.imshow(series_pair.grid[0][dname]*args.scale_value, extent=(xmin,xmax,ymin,ymax),
                                          norm = LogNorm(vmin,vmax) if vmin>0 else
                                     SymLogNorm(linthresh=1.e-3,linscale=1.0,vmin=vmin,vmax=vmax), origin='lower', animated=True, cmap='jet')
             else:
-                imshow = plt.imshow(series_pair.grid[0][dname], extent=(xmin,xmax,ymin,ymax), vmin=vmin, vmax=vmax, origin='lower', animated=True, cmap='jet')
+                imshow = plt.imshow(series_pair.grid[0][dname]*args.scale_value, extent=(xmin,xmax,ymin,ymax), vmin=vmin, vmax=vmax, origin='lower', animated=True, cmap='jet')
             plt.colorbar()
             
             return imshow, xmin, xmax, ymin, ymax, vmin, vmax
@@ -1114,11 +1102,11 @@ class plot_2d_series_dictionary():
         ims = []
         for data in series_pair.grid:
             if args.log_scale:
-                ims.append([plt.imshow(data[args.data_name], extent=(xmin,xmax,ymin,ymax),
+                ims.append([plt.imshow(data[args.data_name]*args.scale_value, extent=(xmin,xmax,ymin,ymax),
                                             norm=LogNorm(vmin,vmax) if vmin>0 else
                                     SymLogNorm(linthresh=1.e-3,linscale=1.0,vmin=vmin,vmax=vmax), origin='lower', animated=True, cmap='jet')])
             else:
-                ims.append([plt.imshow(data[args.data_name], extent=(xmin,xmax,ymin,ymax), vmin=vmin, vmax=vmax, origin='lower', animated=True, cmap='jet')])
+                ims.append([plt.imshow(data[args.data_name]*args.scale_value, extent=(xmin,xmax,ymin,ymax), vmin=vmin, vmax=vmax, origin='lower', animated=True, cmap='jet')])
 
         ani = ArtistAnimation(fig, ims, interval=200, blit=True)
 
