@@ -25,8 +25,7 @@
   extract_series_2d_slice
 '''
 
-from numpy import array, linspace, mgrid, sqrt, zeros
-import os
+from numpy import array, linspace, mgrid, sqrt
 import sys
 import pickle
 import math
@@ -237,10 +236,7 @@ def data2line1d(data, x_key, value_key, x1, x2, npts=500, method='nearest'):
     X = data[x_key]
     dX = x2-x1
     line = linspace(0,dX,npts)
-    xi = zeros(npts)
-    dx = dX/npts
-    for i in range(0,npts):
-        xi[i]=x1 + dx*i
+    xi = linspace(x1,x2,npts)
     V = data[value_key]
     grid_data = griddata((X), V, (xi), method)
     return line, grid_data
@@ -267,13 +263,8 @@ def data2line2d(data, x_key, y_key, value_key, x1, y1, x2, y2, npts=500, method=
     dX = x2-x1
     dY = y2-y1
     line = linspace(0,sqrt(pow(dX,2)+pow(dY,2)),npts)
-    xi = zeros(npts)
-    yi = zeros(npts)
-    dx = dX/npts
-    dy = dY/npts
-    for i in range(0,npts):
-        xi[i]=x1 + dx*i
-        yi[i]=y1 + dy*i
+    xi = linspace(x1,x2,npts)
+    yi = linspace(y1,y2,npts)
     V = data[value_key]
     grid_data = griddata((X, Y), V, (xi, yi), method)
     return line, grid_data
@@ -299,18 +290,11 @@ def data2line3d(data, x_key, y_key, z_key, value_key, x1, y1, z1,  x2, y2, z2, n
     Z = data[z_key]
     dX = x2-x1
     dY = y2-y1
-    dZ = y2-y1
+    dZ = z2-z1
     line = linspace(0,sqrt(pow(dX,2)+pow(dY,2)+pow(dZ,2)),npts)
-    xi = zeros(npts)
-    yi = zeros(npts)
-    zi = zeros(npts)
-    dx = dX/npts
-    dy = dY/npts
-    dz = dZ/npts
-    for i in range(0,npts):
-        xi[i]=x1 + dx*i
-        yi[i]=y1 + dy*i
-        zi[i]=z1 + dz*i
+    xi = linspace(x1,x2,npts)
+    yi = linspace(y1,y2,npts)
+    zi = linspace(z1,z2,npts)
 
     V = data[value_key]
     grid_data = griddata((X, Y, Z), V, (xi, yi,zi), method)
