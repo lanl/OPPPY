@@ -16,21 +16,32 @@ Interactive utilities define a set of function for command line interaction
   interactive_dump_parser
   interactive_tally_parser
 '''
-import sys
+import io
+import pickle
 import re
-from os import listdir, chdir
-from os.path import isfile, getmtime
-from matplotlib.pyplot import *
+import shlex
+import sys
 import argparse
-from numpy import *
+import matplotlib.pyplot as plt
+from matplotlib.pyplot import (clf, close, draw, figure, legend, savefig, show,
+                               xlabel, xlim, ylabel, ylim)
+from numpy import array
 
 from opppy.version import __version__
-from opppy.dump_utils import *
-from opppy.plot_dictionary import *
-from opppy.plot_dump_dictionary import *
-from opppy.output import *
-from opppy.plotting_help import *
-from opppy.tally import *
+from opppy.dump_utils import (append_case, append_dumps, build_case_data_list,
+                              build_data_list, extract_series_2d,
+                              extract_series_2d_slice, extract_series_line,
+                              extract_series_point, generate_dump_dictionary_list)
+from opppy.plot_dictionary import plot_dictionary
+from opppy.plot_dump_dictionary import (plot_1d_dump_dictionary,
+                                        plot_2d_dump_dictionary,
+                                        plot_3d_dump_dictionary,
+                                        plot_2d_series_dictionary,
+                                        plot_line_series_dictionary,
+                                        series_pair)
+from opppy.output import append_output_dictionary, build_output_dictionary_list
+from opppy.plotting_help import add_plot_options, get_plot_limits, logplot
+from opppy.tally import append_tally_dictionary, build_tally_dictionary_list
 
 def get_option_num(nmax):
     '''
@@ -641,8 +652,8 @@ class interactive_dump_parser:
         if not 'version' in dumps or not (dumps['version'] == __version__):
           print('')
           print("Error: pickle file does not match this version of OPPPY")
-          if 'version' in data:
-            print(args.pickle_name, "was build with version", data['version'])
+          if 'version' in dumps:
+            print(args.pickle_name, "was build with version", dumps['version'])
           else:
             print("This ", args.pickle_name," has no version")
           print("This version of OPPPY is ", __version__)

@@ -18,12 +18,11 @@ import matplotlib.axes as axes
 import string, sys, os
 import numpy as np
 import re
-from math import *
 import argparse
 import shlex
 import warnings
 
-from opppy.plotting_help import *
+from opppy.plotting_help import add_plot_options
 
 # Remove empty legend box on all plots
 plt.rcParams['legend.frameon']=False
@@ -138,7 +137,7 @@ class plot_dictionary():
                 y = np.array(data[yname])*scale_y
                 if args.last_time_value is not None:
                     for time, x_value, y_value in zip(data['time'],data[xname],data[yname]):
-                        if value > last_time_value:
+                        if time > args.last_time_value:
                             last_y.append(y_value*scale_y)
                             last_x.append(x_value*scale_x)
                 elif args.last_point_only:

@@ -26,13 +26,12 @@ import string, sys, os
 import numpy as np
 import re
 import warnings
-from math import *
 import argparse
 import shlex
 from collections import namedtuple
 
-from opppy.plotting_help import *
-from opppy.dump_utils import *
+from opppy.plotting_help import add_plot_options, add_2d_plot_options
+from opppy.dump_utils import data2gridbox, data2grid, data2grid3Dslice
 
 series_pair = namedtuple("pair", ['index', 'grid'])
 
@@ -141,7 +140,7 @@ class plot_1d_dump_dictionary():
                 y = np.array(data[yname])*scale_y
                 if args.last_time_value is not None:
                     for time, x_value, y_value in zip(data['time'],data[xname],data[yname]):
-                        if value > last_time_value:
+                        if time > args.last_time_value:
                             last_y.append(y_value*scale_y)
                             last_x.append(x_value*scale_x)
                 elif args.last_point_only:
@@ -237,7 +236,7 @@ class plot_1d_dump_dictionary():
                         if(y_value>args.y_exceeds_value):
                             dy = (args.y_exceeds_value - last_y)/(y_value - last_y)
                             interp_x = last_x + dy*(x_value-last_x)
-                            print(data_name, "first exceeds ", y_exceeds_value, " at ", interp_x)
+                            print(data_name, "first exceeds ", args.y_exceeds_value, " at ", interp_x)
                             break
                         last_x = x_value
                         last_y = y_value

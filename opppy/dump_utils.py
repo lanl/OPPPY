@@ -25,13 +25,12 @@
   extract_series_2d_slice
 '''
 
-from numpy import *
+from numpy import array, linspace, mgrid, sqrt, zeros
 import os
 import sys
 import pickle
 import math
 import platform
-import pickle
 if "linux" in platform.system().lower(): 
     from multiprocessing import Process, Manager, cpu_count
 else:
@@ -39,6 +38,7 @@ else:
     from multiprocess import Process, Manager, cpu_count
 
 from opppy.progress import progress
+from opppy.version import __version__
 
 def point_value_1d(data, x_key, value_key, x_value, method='nearest'):
     '''

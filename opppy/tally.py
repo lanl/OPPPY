@@ -26,6 +26,7 @@ import sys
 import io
 import os
 import math
+import datetime
 import platform
 import numpy as np
 import pickle
@@ -36,8 +37,8 @@ else:
     from multiprocess import Process, Manager, cpu_count
 
 from opppy.version import __version__
-from opppy.progress import *
-from opppy.output import *
+from opppy.progress import progress
+from opppy.output import get_output_lines, extract_cycle_data
 
 def append_tally_data(cycle_data, data, sort_key_string):
     '''
