@@ -22,7 +22,7 @@ import argparse
 import shlex
 import warnings
 
-from opppy.plotting_help import add_plot_options
+from opppy.plotting_help import add_plot_options, strip_pickle_extension
 
 # Remove empty legend box on all plots
 plt.rcParams['legend.frameon']=False
@@ -131,7 +131,7 @@ class plot_dictionary():
             for yname in args.y_value_names:
                 # clean file names
                 if(args.data_file_name is not None):
-                    outputfile = open(args.data_file_name+'_'+filename.split('/')[-1].strip('.p')+'.'+dictionary_name.replace(' ','_').replace('/','_').replace('#','num')+"."+re.sub(r'[^\w]','',yname)+'.dat', 'w')
+                    outputfile = open(args.data_file_name+'_'+strip_pickle_extension(filename)+'.'+dictionary_name.replace(' ','_').replace('/','_').replace('#','num')+"."+re.sub(r'[^\w]','',yname)+'.dat', 'w')
                 xname = args.x_value_name
                 x = np.array(data[xname])*scale_x
                 y = np.array(data[yname])*scale_y
@@ -161,14 +161,14 @@ class plot_dictionary():
                         outputfile.write(outstring)
                 data_name = ''                    
                 if(args.data_file_name is not None):
-                    print("data saved as -- "+args.data_file_name+'_'+filename.split('/')[-1].strip('.p')+'.'+dictionary_name.replace(' ','_').replace('/','_').replace('#','num')+"."+re.sub(r'[^\w]','',yname)+'.dat')
+                    print("data saved as -- "+args.data_file_name+'_'+strip_pickle_extension(filename)+'.'+dictionary_name.replace(' ','_').replace('/','_').replace('#','num')+"."+re.sub(r'[^\w]','',yname)+'.dat')
                     outputfile.close()
                 if(args.line_names is not None):
                     if(len(args.line_names) != len(args.y_value_names)):
                         print("number of line names doesn't match the number of plotted lines")
                         print("line names have to be specified either for ALL or NONE of the plotted lines")
-                        print("number of line names = ", len(args.tracer_names))
-                        print("number of y_value_names = ", len(args.tracer_numbers))
+                        print("number of line names = ", len(args.line_names))
+                        print("number of y_value_names = ", len(args.y_value_names))
                         sys.exit()
                     for temp_y_name, line_name in zip(args.y_value_names, args.line_names):
                             if(temp_y_name == yname):
@@ -188,7 +188,7 @@ class plot_dictionary():
                         print("number of line types doesn't match the number of plotted lines")
                         print("line types have to be specified either for ALL or NONE of the lines")
                         print("number of line types = ", len(args.line_types))
-                        print("number of y_value_names = ", len(args.tracer_numbers))
+                        print("number of y_value_names = ", len(args.y_value_names))
                         sys.exit()
                     for temp_y_name, line_type in zip(args.y_value_names, args.line_types):
                         if(temp_y_name == yname):
@@ -196,7 +196,7 @@ class plot_dictionary():
         
                 data_line_color = ''
                 if(args.line_colors is not None):
-                    if(len(args.line_colors) != len(args.filenames)):
+                    if(len(args.line_colors) != len(data_names)):
                         print("number of line colors doesn't match the number of inputs plotted")
                         print("line colors have to be specified either for ALL or NONE of the lines")
                         print("number of line colors = ", len(args.line_colors))

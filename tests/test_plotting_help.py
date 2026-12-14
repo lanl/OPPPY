@@ -11,7 +11,7 @@ import unittest
 
 import numpy as np
 
-from opppy.plotting_help import get_plot_limits, get_value_location
+from opppy.plotting_help import get_plot_limits, get_value_location, strip_pickle_extension
 
 class test_plotting_help(unittest.TestCase):
 
@@ -55,6 +55,13 @@ class test_plotting_help(unittest.TestCase):
     self.assertEqual(get_value_location(grid, [np.array([10., 20., 30.]), np.array([100., 200.])]), (20., 200.))
     with self.assertRaises(ValueError):
       get_value_location(grid, [np.array([1., 2.]), np.array([1., 2.])])
+
+  def test_strip_pickle_extension(self):
+    self.assertEqual(strip_pickle_extension('/path/to/pulse.p'), 'pulse')
+    # only a trailing .p extension is removed, not any leading or trailing '.' and 'p' characters
+    self.assertEqual(strip_pickle_extension('pp.p'), 'pp')
+    self.assertEqual(strip_pickle_extension('.pcase.pp'), '.pcase.pp')
+    self.assertEqual(strip_pickle_extension('dir.p/case.txt'), 'case.txt')
 
 if __name__ == '__main__':
   unittest.main()

@@ -19,6 +19,7 @@ Basic plotting help functions
   logplot
   get_plot_limits
   get_value_location
+  strip_pickle_extension
   add_plot_options
   add_2d_plot_options
 '''
@@ -282,6 +283,13 @@ def get_plot_limits(x, y_list, scale_x=1.0, scale_y=1.0, previous=None):
         limits = (min(previous[0], limits[0]), max(previous[1], limits[1]),
                   min(previous[2], limits[2]), max(previous[3], limits[3]))
     return limits
+
+def strip_pickle_extension(name):
+    '''
+    Return the base name of a file path without a trailing '.p' pickle extension.
+    '''
+    base = name.split('/')[-1]
+    return base[:-2] if base.endswith('.p') else base
 
 def get_value_location(data, coords, find=np.argmax):
     '''

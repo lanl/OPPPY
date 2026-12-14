@@ -30,7 +30,7 @@ import argparse
 import shlex
 from collections import namedtuple
 
-from opppy.plotting_help import add_plot_options, add_2d_plot_options, get_value_location
+from opppy.plotting_help import add_plot_options, add_2d_plot_options, get_value_location, strip_pickle_extension
 from opppy.dump_utils import data2gridbox, data2grid, data2grid3Dslice
 
 series_pair = namedtuple("pair", ['index', 'grid'])
@@ -130,11 +130,11 @@ class plot_1d_dump_dictionary():
             for yname in args.y_value_names:
                 # clean file names
                 if(args.data_file_name is not None):
-                    outputfile = open(args.data_file_name+'_'+filename.split('/')[-1].strip('.p')+'.'+re.sub(r'[^\w]','',yname)+'.dat', 'w')
+                    outputfile = open(args.data_file_name+'_'+strip_pickle_extension(filename)+'.'+re.sub(r'[^\w]','',yname)+'.dat', 'w')
                 xname = args.x_value_name
                 try:
-                    time_str = ' t='+str("%.5e"%data['time'])
-                except:
+                    time_str = ' t='+str("%.5e"%np.asarray(data['time']).item())
+                except (KeyError, TypeError, ValueError):
                     time_str = ''
                 x = np.array(data[xname])*scale_x
                 y = np.array(data[yname])*scale_y
@@ -164,14 +164,14 @@ class plot_1d_dump_dictionary():
                         outputfile.write(outstring)
                 data_name = ''                    
                 if(args.data_file_name is not None):
-                    print("data saved as -- "+args.data_file_name+'_'+filename.split('/')[-1].strip('.p')+'.'+re.sub(r'[^\w]','',yname)+'.dat')
+                    print("data saved as -- "+args.data_file_name+'_'+strip_pickle_extension(filename)+'.'+re.sub(r'[^\w]','',yname)+'.dat')
                     outputfile.close()
                 if(args.line_names is not None):
                     if(len(args.line_names) != len(args.y_value_names)):
                         print("number of line names doesn't match the number of plotted lines")
                         print("line names have to be specified either for ALL or NONE of the plotted lines")
-                        print("number of line names = ", len(args.tracer_names))
-                        print("number of y_value_names = ", len(args.tracer_numbers))
+                        print("number of line names = ", len(args.line_names))
+                        print("number of y_value_names = ", len(args.y_value_names))
                         sys.exit()
                     for temp_y_name, line_name in zip(args.y_value_names, args.line_names):
                             if(temp_y_name == yname):
@@ -191,7 +191,7 @@ class plot_1d_dump_dictionary():
                         print("number of line types doesn't match the number of plotted lines")
                         print("line types have to be specified either for ALL or NONE of the lines")
                         print("number of line types = ", len(args.line_types))
-                        print("number of y_value_names = ", len(args.tracer_numbers))
+                        print("number of y_value_names = ", len(args.y_value_names))
                         sys.exit()
                     for temp_y_name, line_type in zip(args.y_value_names, args.line_types):
                         if(temp_y_name == yname):
@@ -199,7 +199,7 @@ class plot_1d_dump_dictionary():
         
                 data_line_color = ''
                 if(args.line_colors is not None):
-                    if(len(args.line_colors) != len(args.filenames)):
+                    if(len(args.line_colors) != len(data_names)):
                         print("number of line colors doesn't match the number of inputs plotted")
                         print("line colors have to be specified either for ALL or NONE of the lines")
                         print("number of line colors = ", len(args.line_colors))
@@ -833,13 +833,13 @@ class plot_line_series_dictionary():
                 data_name = ''                    
                 line, = axes.plot([],[])
                 if(args.line_names is not None):
-                    if(len(args.line_names) != len(args.data_names)):
+                    if(len(args.line_names) != len(data_names)):
                         print("number of line names doesn't match the number of plotted lines")
                         print("line names have to be specified either for ALL or NONE of the plotted lines")
-                        print("number of line names = ", len(args.tracer_names))
-                        print("number of y_value_names = ", len(args.tracer_numbers))
+                        print("number of line names = ", len(args.line_names))
+                        print("number of data names = ", len(data_names))
                         sys.exit()
-                    for temp_name, line_name in zip(args.data_names, args.line_names):
+                    for temp_name, line_name in zip(data_names, args.line_names):
                             if(temp_name == filename):
                                 data_name = filename.split('/')[-1] + " - " + line_name
                 else:
@@ -847,19 +847,19 @@ class plot_line_series_dictionary():
                 
                 data_line_type = ''
                 if(args.line_types is not None):
-                    if(len(args.line_types) != len(args.y_value_names)):
+                    if(len(args.line_types) != len(data_names)):
                         print("number of line types doesn't match the number of plotted lines")
                         print("line types have to be specified either for ALL or NONE of the lines")
                         print("number of line types = ", len(args.line_types))
-                        print("number of y_value_names = ", len(args.tracer_numbers))
+                        print("number of data names = ", len(data_names))
                         sys.exit()
-                    for temp_y_name, line_type in zip(args.y_value_names, args.line_types):
-                        if(temp_y_name == yname):
+                    for temp_filename, line_type in zip(data_names, args.line_types):
+                        if(temp_filename == filename):
                             data_line_type = line_type.strip(' ')
                 
                 data_line_color = ''
                 if(args.line_colors is not None):
-                    if(len(args.line_colors) != len(args.filenames)):
+                    if(len(args.line_colors) != len(data_names)):
                         print("number of line colors doesn't match the number of inputs plotted")
                         print("line colors have to be specified either for ALL or NONE of the lines")
                         print("number of line colors = ", len(args.line_colors))

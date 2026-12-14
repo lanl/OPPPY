@@ -459,3 +459,61 @@ class test_opppy_dump_utils(unittest.TestCase):
         self.assertIn("temperature max value  1.0 2.0 2.0 14.1", output.getvalue())
         self.assertIn("temperature min value  1.0 1.0 1.0 3.1", output.getvalue())
         PyPlot.close('all')
+
+    def test_option_count_errors(self):
+        '''
+        Test that mismatched line names, types and colors report their counts and exit
+        '''
+        from my_test_opppy_dump_parser import my_test_opppy_dump_parser
+        data = {'x': np.array([0., 1.]), 'y': np.array([1., 2.])}
+        dump_1d_ploter = plot_1d_dump_dictionary()
+        for option, message in (("-ln n1 -ln n2", "number of line names =  2"),
+                                ("-lt solid -lt dashed", "number of line types =  2"),
+                                ("-lc red -lc blue", "number of line colors =  2")):
+            args = dump_1d_ploter.parse_input_string('-x x -y y -hp '+option)
+            PyPlot.close('all')
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output), self.assertRaises(SystemExit):
+                dump_1d_ploter.plot_1d(args, [data], ['case'])
+            self.assertIn(message, output.getvalue())
+
+        dump_parser = my_test_opppy_dump_parser()
+        dumps = [dump_parser.build_data_dictionary(dir_path+f) for f in
+                 ["example_1d_dump.txt", "example_1d_dump_2.txt", "example_1d_dump_3.txt"]]
+        tracer_t, tracer_grid = extract_series_line(dumps,'time',"temperature",['x'], [1.0],  [5.0], npts=5)
+        series_data = [series_pair(tracer_t, tracer_grid)]
+        line_series_ploter = plot_line_series_dictionary()
+        # the series ploter takes one line name, type and color for each series
+        for option, message in (("-ln n1 -ln n2", "number of line names =  2"),
+                                ("-lt solid -lt dashed", "number of line types =  2"),
+                                ("-lc red -lc blue", "number of line colors =  2")):
+            args = line_series_ploter.parse_input_string('-x distance -y temperature -hp '+option)
+            PyPlot.close('all')
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output), self.assertRaises(SystemExit):
+                line_series_ploter.plot_1d_series(args, series_data, ['temperature_series'])
+            self.assertIn(message, output.getvalue())
+        # and a matching number of names, types and colors is accepted
+        args = line_series_ploter.parse_input_string('-x distance -y temperature -hp -ln mine -lt dashed -lc red')
+        PyPlot.close('all')
+        line_series_ploter.plot_1d_series(args, series_data, ['temperature_series'])
+        self.assertEqual(PyPlot.gca().lines[-1].get_label(), 'temperature_series - mine')
+        PyPlot.close('all')
+
+    def test_1d_time_label(self):
+        '''
+        Test that the 1D ploter labels the line with the time of the dump
+        '''
+        dump_1d_ploter = plot_1d_dump_dictionary()
+        args = dump_1d_ploter.parse_input_string('-x x -y y -hp')
+        for time in (2.0, np.array([2.0]), np.array([2.0, 3.0])):
+            data = {'x': np.array([0., 1.]), 'y': np.array([1., 2.]), 'time': time}
+            PyPlot.close('all')
+            dump_1d_ploter.plot_1d(args, [data], ['case'])
+            label = PyPlot.gca().lines[0].get_label()
+            if np.size(time) == 1:
+                self.assertEqual(label, 'case y t=2.00000e+00')
+            else:
+                self.assertEqual(label, 'case y')
+        PyPlot.close('all')
+

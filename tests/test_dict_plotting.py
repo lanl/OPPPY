@@ -94,3 +94,37 @@ class test_dict_plotting(unittest.TestCase):
     plt.close('all')
     ploter.plot_dict(ploter.parse_input_string("-dn dens -y a -x time -ltv 1.5 -pa -yev 3.5 --hide_plot"), [data], ["my_test_dict"])
     plt.close('all')
+
+  def test_option_count_errors(self):
+    '''
+    Test that mismatched line names, types and colors report their counts and exit
+    '''
+    data = {'dens': {'time': np.array([0., 1.]), 'a': np.array([1., 2.])}}
+    ploter = plot_dictionary()
+    base = "-dn dens -y a -x time --hide_plot "
+    for option, message in (("-ln n1 -ln n2", "number of line names =  2"),
+                            ("-lt solid -lt dashed", "number of line types =  2"),
+                            ("-lc red -lc blue", "number of line colors =  2")):
+      args = ploter.parse_input_string(base+option)
+      plt.close('all')
+      output = io.StringIO()
+      with contextlib.redirect_stdout(output), self.assertRaises(SystemExit):
+        ploter.plot_dict(args, [data], ["case"])
+      self.assertIn(message, output.getvalue())
+    plt.close('all')
+
+  def test_save_data_file_name(self):
+    '''
+    Test that only the .p extension is removed from the saved data file name
+    '''
+    data = {'dens': {'time': np.array([0., 1.]), 'a': np.array([1., 2.])}}
+    ploter = plot_dictionary()
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      base = os.path.join(tmp_dir, 'saved')
+      args = ploter.parse_input_string("-dn dens -y a -x time --hide_plot -sd "+base)
+      plt.close('all')
+      with contextlib.redirect_stdout(io.StringIO()):
+        ploter.plot_dict(args, [data], ["/some/path/pulse.p"])
+      self.assertEqual(os.listdir(tmp_dir), ['saved_pulse.dens.a.dat'])
+    plt.close('all')
+
