@@ -357,6 +357,31 @@ class interactive_output_parser:
     add_verbosity_options(plot_parser)
     plot_parser.set_defaults(func=cli_command(self.plot_dictionary))
 
+  def load_output_pickles(self, args):
+    """
+    Load the output pickle files in args.pickle_files.
+
+    If the user parser has pre_parse and post_parse methods they are called as they are for
+    freshly parsed output files: pre_parse(args) once, then post_parse(args, data) on each
+    loaded dictionary. A post_parse used with pickles must accept data that was already
+    post-processed and must not rely on anything but args, the data, and what pre_parse sets.
+
+    arguments:
+        args - parsed arguments with the list of pickle file names (pickle_files)
+
+    returns:
+        the list of dictionaries in the order of the file names
+    """
+    if hasattr(self.opppy_parser, "pre_parse"):
+      self.opppy_parser.pre_parse(args)
+    dictionaries = []
+    for pickle_file_name in args.pickle_files:
+      data = pickle.load(open(pickle_file_name, "rb"))
+      if hasattr(self.opppy_parser, "post_parse"):
+        self.opppy_parser.post_parse(args, data)
+      dictionaries.append(data)
+    return dictionaries
+
   def plot_dictionary(self, args):
     """
     Command line based dictionary plotting tool.
@@ -378,9 +403,7 @@ class interactive_output_parser:
     else:
       # get the dictionaries from the pickle files
       file_names = args.pickle_files
-      for filename in args.pickle_files:
-        pickle_data = pickle.load(open(filename, "rb"))
-        dictionaries.append(pickle_data)
+      dictionaries = self.load_output_pickles(args)
 
     # plot dictionaries based on input arguments
     self.dict_ploter.plot_dict(args, dictionaries, file_names)
@@ -551,7 +574,7 @@ class interactive_output_parser:
       # get the dictionaries from the pickle files
       for pickle_file_name in args.pickle_files:
         dictionary_names.append(pickle_file_name.split("/")[-1].split(".p")[0])
-        dictionary_data.append(pickle.load(open(pickle_file_name, "rb")))
+      dictionary_data = self.load_output_pickles(args)
 
     option_parser = self.get_interactive_plot_parser()
     option = option_parser.parse_args(["--new"])

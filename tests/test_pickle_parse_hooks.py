@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # ---------------------------*-python-*----------------------------------------#
-# file   test_tally_pickle_hook.py
-# note   Tests of the pre_parse and post_parse calls on tally pickles
+# file   test_pickle_parse_hooks.py
+# note   Tests of the pre_parse and post_parse calls on output and tally pickles
 # -----------------------------------------------------------------------------#
 import argparse
 import os
@@ -12,7 +12,7 @@ import unittest
 
 sys.path.append("..")
 
-from opppy.interactive_utils import interactive_tally_parser
+from opppy.interactive_utils import interactive_output_parser, interactive_tally_parser
 
 
 class parser_with_hooks:
@@ -32,7 +32,12 @@ class parser_without_hooks:
   pass
 
 
-class test_tally_pickle_parse(unittest.TestCase):
+class pickle_parse_tests:
+  """
+  Tests shared by the interactive parser types. A subclass defines load(opppy_parser), which
+  loads self.args.pickle_files with that parser type and returns the list of dictionaries.
+  """
+
   def setUp(self):
     self.directory = tempfile.TemporaryDirectory()
     self.addCleanup(self.directory.cleanup)
@@ -42,25 +47,34 @@ class test_tally_pickle_parse(unittest.TestCase):
       with open(file_name, "wb") as pickle_file:
         pickle.dump({"values": values}, pickle_file)
       self.files.append(file_name)
-
-  def load(self, opppy_parser):
-    tally_parser = interactive_tally_parser(opppy_parser, "", argparse.ArgumentParser())
-    return tally_parser.load_tally_pickles(argparse.Namespace(pickle_files=self.files, scale=10))
+    self.args = argparse.Namespace(pickle_files=self.files, scale=10)
 
   def test_pre_and_post_parse_are_applied(self):
     opppy_parser = parser_with_hooks()
-    dictionaries, names = self.load(opppy_parser)
+    dictionaries = self.load(opppy_parser)
 
-    self.assertEqual(names, ["run1", "run2"])
     # pre_parse runs once and sets what post_parse uses on every pickle
     self.assertEqual(opppy_parser.pre_parse_calls, 1)
     self.assertEqual([d["scaled"] for d in dictionaries], [[10, 20], [30]])
 
   def test_pickles_are_unchanged_without_the_methods(self):
-    dictionaries, names = self.load(parser_without_hooks())
+    dictionaries = self.load(parser_without_hooks())
 
-    self.assertEqual(names, ["run1", "run2"])
     self.assertEqual(dictionaries, [{"values": [1, 2]}, {"values": [3]}])
+
+
+class test_tally_pickle_parse(pickle_parse_tests, unittest.TestCase):
+  def load(self, opppy_parser):
+    tally_parser = interactive_tally_parser(opppy_parser, "", argparse.ArgumentParser())
+    dictionaries, names = tally_parser.load_tally_pickles(self.args)
+    self.assertEqual(names, ["run1", "run2"])
+    return dictionaries
+
+
+class test_output_pickle_parse(pickle_parse_tests, unittest.TestCase):
+  def load(self, opppy_parser):
+    output_parser = interactive_output_parser(opppy_parser, "", argparse.ArgumentParser())
+    return output_parser.load_output_pickles(self.args)
 
 
 if __name__ == "__main__":

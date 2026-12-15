@@ -216,6 +216,33 @@ class test_interactive_utils(unittest.TestCase):
       == 0
     )
 
+  def test_plot_dictionary_runs_parse_hooks_on_a_pickle(self):
+    # the test parser's post_parse adds "post_parse_test_<ppt>" to the data. It must also be
+    # added to a pickle that is plotted, using the -ppt value that pre_parse saw.
+    tmp_dir = tempfile.TemporaryDirectory()
+    tmp_dir_path = tmp_dir.name + "/"
+    assert (
+      os.system(
+        "python my_interactive_parser.py output pickle -pf "
+        + tmp_dir_path
+        + "interactive.p -of "
+        + dir_path
+        + "output_example*.txt"
+      )
+      == 0
+    )
+    plot = (
+      "python my_interactive_parser.py output plot -pf "
+      + tmp_dir_path
+      + "interactive.p -dn post_parse_test_abc -x time -y cycle -hp -sa "
+      + tmp_dir_path
+      + "post_parse.png"
+    )
+    assert os.system(plot + " -ppt abc") == 0
+    assert os.path.exists(tmp_dir_path + "post_parse.png")
+    # without the option the dictionary does not exist
+    assert os.system(plot + " > /dev/null 2>&1") != 0
+
   def test_plot_dump(self):
     tmp_dir = tempfile.TemporaryDirectory()
     tmp_dir_path = tmp_dir.name + "/"
