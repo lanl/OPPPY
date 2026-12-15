@@ -5,6 +5,7 @@ from numpy import array
 
 sys.path.append("..")
 
+from opppy.diagnostics import logger
 from opppy.plotting_help import str_vector_to_float_vector
 
 
@@ -20,7 +21,7 @@ class my_test_opppy_tally_parser:
     self.cycle_opening_string = "cycle"
     self.cycle_closing_string = "\n"
     self.file_end_string = None
-    print("Initializing my_test_opppy_tally_parser")
+    logger.debug("Initializing my_test_opppy_tally_parser")
 
   def add_parser_args(self, parser):
     parser.add_argument(
@@ -29,9 +30,9 @@ class my_test_opppy_tally_parser:
 
   def pre_parse(self, args):
     if args.pre_parser_test is not None:
-      print("pre_parse hook works: args.pre_parser_test")
+      logger.debug("pre_parse hook works: args.pre_parser_test")
     else:
-      print("pre_parse hook works: None")
+      logger.debug("pre_parse hook works: None")
 
   def parse_cycle_string(self, cycle_string):
     cycle_data_keys = ["bins", "odd_counts", "even_counts"]
@@ -74,4 +75,4 @@ class my_test_opppy_tally_parser:
     return data_dict
 
   def post_parse(self, args, data):
-    print("Post Parse Test Data keys: ", data.keys())
+    logger.debug("Post Parse Test Data keys: %s", list(data.keys()))

@@ -24,10 +24,10 @@ Utilities to extract cycle data from outputs
 # ----------------------------------------------------------#
 
 import datetime
+import logging
 import math
 import pickle
 import platform
-import sys
 
 import numpy as np
 
@@ -37,6 +37,8 @@ else:
   # Protect against multiprocessing fork issue on Windows and Mac
   from multiprocess import Manager, Process, cpu_count
 
+from opppy.diagnostics import logger
+from opppy.errors import OPPPYDataError, OPPPYInputError, check_version
 from opppy.progress import progress
 from opppy.version import __version__
 
@@ -57,9 +59,11 @@ def append_cycle_data(cycle_data, data, sort_key_string):
   try:
     cycle_info = cycle_data.pop("cycle_info")
     cycle_value = cycle_info[sort_key_string]
-  except:
-    print("Error: No cycle info was found")
-    sys.exit(0)
+  except (KeyError, AttributeError, TypeError) as error:
+    raise OPPPYDataError(
+      "No cycle info was found: the cycle data must have a 'cycle_info' dictionary "
+      "with the sort key '%s'" % sort_key_string
+    ) from error
 
   # Check that the problem data for the cycle matches the current data
   # problem data.
@@ -70,23 +74,25 @@ def append_cycle_data(cycle_data, data, sort_key_string):
       if key in problem_data:
         if isinstance(cycle_problem_data[key], (list, tuple, np.ndarray)):
           if len(problem_data[key]) != len(cycle_problem_data[key]):
-            print("Error: Problem data doesn't match")
-            print("len(previous_problem_data[", key, "] --", len(problem_data[key]))
-            print("len(cycle_problem_data[", key, "] --", len(cycle_problem_data[key]))
-            sys.exit(0)
+            raise OPPPYDataError(
+              "Problem data doesn't match: len(previous_problem_data[%s]) = %d, "
+              "len(cycle_problem_data[%s]) = %d"
+              % (key, len(problem_data[key]), key, len(cycle_problem_data[key]))
+            )
           for index, problem_value, cycle_value in zip(
             list(range(len(problem_data[key]))), problem_data[key], cycle_problem_data[key]
           ):
             if problem_value != cycle_value:
-              print("Error: Problem data doesn't match")
-              print("previous_problem_data[", key, "][", index, "] --", problem_value)
-              print("cycle_problem_data[", key, "][", index, "] --", cycle_value)
-              sys.exit(0)
+              raise OPPPYDataError(
+                "Problem data doesn't match: previous_problem_data[%s][%d] = %s, "
+                "cycle_problem_data[%s][%d] = %s"
+                % (key, index, problem_value, key, index, cycle_value)
+              )
         elif problem_data[key] != cycle_problem_data[key]:
-          print("Error: Problem data doesn't match")
-          print("previous_problem_data = ", key, "--", problem_data[key])
-          print("cycle_problem_data = ", key, "--", cycle_problem_data[key])
-          sys.exit(0)
+          raise OPPPYDataError(
+            "Problem data doesn't match: previous_problem_data[%s] = %s, "
+            "cycle_problem_data[%s] = %s" % (key, problem_data[key], key, cycle_problem_data[key])
+          )
       else:
         problem_data[key] = cycle_problem_data[key]
     data["problem_data"] = problem_data
@@ -314,13 +320,9 @@ def extract_cycle_data(cycle_string, my_opppy_parser):
     cycle_string a cycle string extracted from the output file.
   """
   if type(cycle_string) is not str:
-    print("cycle_string object is not a list")
-    print(type(cycle_string))
-    print(cycle_string)
-    sys.exit(0)
+    raise OPPPYInputError("cycle_string must be a str, not %s" % type(cycle_string).__name__)
   if not hasattr(my_opppy_parser, "parse_cycle_string"):
-    print("my_opppy_parser does not have a parse_cycle_string function")
-    sys.exit(0)
+    raise OPPPYInputError("my_opppy_parser does not have a parse_cycle_string function")
 
   cycle_dictionary = my_opppy_parser.parse_cycle_string(cycle_string)
 
@@ -342,15 +344,7 @@ def append_output_dictionary(data, output_files, opppy_parser, append_date=False
       append_date bool to specify if the data should be appended to the file
           name for tracking purposes
   """
-  if "version" not in data or not (data["version"] == __version__):
-    print("")
-    print("Error: data dictionary does not match this version of OPPPY")
-    if "version" in data:
-      print("data dictionary was build with version", data["version"])
-    else:
-      print("This data dictionary has no version")
-    print("This version of OPPPY is ", __version__)
-    sys.exit(0)
+  check_version(data)
   time = ""
   if append_date:
     time = time + "." + datetime.datetime.now().strftime("%Y%m%d%H%M%S")
@@ -362,8 +356,7 @@ def append_output_dictionary(data, output_files, opppy_parser, append_date=False
 
   count = 0
   total = len(output_files)
-  print("")
-  print("Number of files to be read: ", total)
+  logger.info("Number of files to be read: %d", total)
   nthreads = cpu_count() if nthreads < 0 else nthreads
   if nthreads > 0:
 
@@ -379,7 +372,7 @@ def append_output_dictionary(data, output_files, opppy_parser, append_date=False
         thread_data.append(extract_cycle_data(cycle_string, opppy_parser))
       result_l[file_index] = thread_data
 
-    print("Number of threads used for processing: ", nthreads)
+    logger.info("Number of threads used for processing: %d", nthreads)
     for stride in range(math.ceil(float(total) / float(nthreads))):
       files = output_files[nthreads * stride : min(nthreads * (stride + 1), len(output_files))]
       with Manager() as manager:
@@ -419,9 +412,8 @@ def append_output_dictionary(data, output_files, opppy_parser, append_date=False
       count += 1
       progress(count, total, "of input files read")
 
-  print("")
-  print("")
-  print_dictionary_data(data)
+  if logger.isEnabledFor(logging.INFO):
+    print_dictionary_data(data)
 
 
 def build_output_dictionary_list(file_lists, opppy_parser, nthreads=0):

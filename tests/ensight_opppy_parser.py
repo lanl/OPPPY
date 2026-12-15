@@ -15,6 +15,7 @@ import argparse
 
 import numpy as np
 
+from opppy.errors import OPPPYDataError, OPPPYInputError
 from opppy.interactive_utils import interactive_dump_parser
 from opppy.plotting_help import str_vector_to_int_vector
 
@@ -43,8 +44,7 @@ class ensight_opppy_dump_parser:
         found = True
         break
     if not found:
-      print("Could not find geometry file")
-      sys.exit(0)
+      raise OPPPYInputError("Could not find the geometry file in " + self.case_filename)
 
     valid_geom_list = ["quad4"]
     geom_lines = open(self.geom_filename).readlines()
@@ -56,8 +56,7 @@ class ensight_opppy_dump_parser:
         break
     # Check valid geometry file
     if not found:
-      print("Unsupported geometry type specifed in ", self.geom_filename)
-      sys.exit(0)
+      raise OPPPYInputError("Unsupported geometry type specified in " + self.geom_filename)
 
     # extract case file data
     data = {}
@@ -105,9 +104,8 @@ class ensight_opppy_dump_parser:
         if read_time_values:
           times.append(float(line))
 
-    if number_of_steps is not len(times):
-      print("Number of steps does not patch number of time points in case file")
-      sys.exit(0)
+    if number_of_steps != len(times):
+      raise OPPPYDataError("Number of steps does not match number of time points in case file")
 
     # extract geometry data
     read_coord = False
@@ -127,10 +125,9 @@ class ensight_opppy_dump_parser:
       if "part" in line:
         part_count += 1
         if part_count != 1:
-          print(
-            "Error: multiple parts found in geom file (this is currently not supported by this OPPPY parser"
+          raise OPPPYDataError(
+            "multiple parts found in geom file (this is currently not supported by this OPPPY parser)"
           )
-          sys.exit(0)
       if "coordinates" in line:
         read_coord = True
         continue

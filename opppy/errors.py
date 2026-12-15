@@ -16,6 +16,7 @@ points report the message with :func:`cli_command` and exit with a non-zero stat
   OPPPYInputError
   OPPPYDataError
   OPPPYVersionError
+  check_version
   cli_command
 """
 
@@ -23,6 +24,7 @@ import functools
 import sys
 
 from opppy.diagnostics import set_verbosity
+from opppy.version import __version__
 
 
 class OPPPYError(Exception):
@@ -47,6 +49,32 @@ class OPPPYVersionError(OPPPYError):
   """
   A data dictionary was built with a different version of OPPPY
   """
+
+
+def check_version(data, description="data dictionary", hint=""):
+  """
+  Check that a data dictionary was built with this version of OPPPY
+
+  arguments:
+    data        data dictionary with an OPPPY 'version' key
+    description name of the data used in the error message
+    hint        optional advice added to the end of the error message
+
+  raises:
+    OPPPYVersionError if the version is missing or does not match
+  """
+  if "version" in data and data["version"] == __version__:
+    return
+  if "version" in data:
+    built_with = "was built with version " + str(data["version"])
+  else:
+    built_with = "has no version"
+  message = "%s does not match this version of OPPPY (it %s, this is version %s)" % (
+    description,
+    built_with,
+    __version__,
+  )
+  raise OPPPYVersionError(message + ("." + " " + hint if hint else ""))
 
 
 def cli_command(function):
