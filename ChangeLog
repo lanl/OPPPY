@@ -15,6 +15,13 @@
         + pre-commit (for the optional git commit hook)
 
     * Summary of changes:
+        + The output and tally plot and iplot options with pickle files (-pf) now call the
+          parser's pre_parse and post_parse, as they do for output and tally files, so options
+          like a derived quantity apply to pickled data too. A parser's post_parse must accept
+          data that was already post-processed
+        + The dump parser commands call an optional pre_parse(args) once and an optional
+          post_parse(args, data) on each dump dictionary, from dump files, case files, and
+          pickles. The pickle command post parses only the dumps it adds or replaces
         + Add a "print" sub-command (-pf <pickle files>) to the output, tally, and
           dump interactive parsers to list the contents of pickle files
         + Add print_pickle_dumps and the opppy.pickle_utils module (read_pickle,
