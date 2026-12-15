@@ -8,6 +8,7 @@
 # -----------------------------------------------------------------------------#
 import contextlib
 import io
+import re
 import sys
 
 import matplotlib.pyplot as PyPlot
@@ -27,6 +28,7 @@ from opppy.dump_utils import (
   extract_series_line,
   extract_series_point,
 )
+from opppy.errors import OPPPYInputError
 from opppy.plot_dump_dictionary import (
   plot_1d_dump_dictionary,
   plot_2d_dump_dictionary,
@@ -501,23 +503,21 @@ class test_opppy_dump_utils(unittest.TestCase):
 
   def test_option_count_errors(self):
     """
-    Test that mismatched line names, types and colors report their counts and exit
+    Test that mismatched line names, types and colors raise an error that reports their counts
     """
     from my_test_opppy_dump_parser import my_test_opppy_dump_parser
 
     data = {"x": np.array([0.0, 1.0]), "y": np.array([1.0, 2.0])}
     dump_1d_ploter = plot_1d_dump_dictionary()
     for option, message in (
-      ("-ln n1 -ln n2", "number of line names =  2"),
-      ("-lt solid -lt dashed", "number of line types =  2"),
-      ("-lc red -lc blue", "number of line colors =  2"),
+      ("-ln n1 -ln n2", "the number of line names (2) does not match"),
+      ("-lt solid -lt dashed", "the number of line types (2) does not match"),
+      ("-lc red -lc blue", "the number of line colors (2) does not match"),
     ):
       args = dump_1d_ploter.parse_input_string("-x x -y y -hp " + option)
       PyPlot.close("all")
-      output = io.StringIO()
-      with contextlib.redirect_stdout(output), self.assertRaises(SystemExit):
+      with self.assertRaisesRegex(OPPPYInputError, re.escape(message)):
         dump_1d_ploter.plot_1d(args, [data], ["case"])
-      self.assertIn(message, output.getvalue())
 
     dump_parser = my_test_opppy_dump_parser()
     dumps = [
@@ -531,16 +531,14 @@ class test_opppy_dump_utils(unittest.TestCase):
     line_series_ploter = plot_line_series_dictionary()
     # the series ploter takes one line name, type and color for each series
     for option, message in (
-      ("-ln n1 -ln n2", "number of line names =  2"),
-      ("-lt solid -lt dashed", "number of line types =  2"),
-      ("-lc red -lc blue", "number of line colors =  2"),
+      ("-ln n1 -ln n2", "the number of line names (2) does not match"),
+      ("-lt solid -lt dashed", "the number of line types (2) does not match"),
+      ("-lc red -lc blue", "the number of line colors (2) does not match"),
     ):
       args = line_series_ploter.parse_input_string("-x distance -y temperature -hp " + option)
       PyPlot.close("all")
-      output = io.StringIO()
-      with contextlib.redirect_stdout(output), self.assertRaises(SystemExit):
+      with self.assertRaisesRegex(OPPPYInputError, re.escape(message)):
         line_series_ploter.plot_1d_series(args, series_data, ["temperature_series"])
-      self.assertIn(message, output.getvalue())
     # and a matching number of names, types and colors is accepted
     args = line_series_ploter.parse_input_string(
       "-x distance -y temperature -hp -ln mine -lt dashed -lc red"

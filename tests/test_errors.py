@@ -8,12 +8,14 @@ import io
 import logging
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.append("..")
 
 dir_path = os.path.dirname(os.path.realpath(__file__)) + "/"
 
+import matplotlib.pyplot as plt
 import numpy as np
 
 from opppy.dump_utils import (
@@ -25,6 +27,7 @@ from opppy.dump_utils import (
 from opppy.errors import OPPPYDataError, OPPPYInputError, OPPPYVersionError
 from opppy.output import append_cycle_data as append_output_cycle_data
 from opppy.output import append_output_dictionary, extract_cycle_data
+from opppy.plot_dictionary import plot_dictionary
 from opppy.progress import progress
 from opppy.tally import append_tally_data, append_tally_dictionary
 from opppy.version import __version__
@@ -122,6 +125,43 @@ class test_optional_diagnostics(unittest.TestCase):
       with contextlib.redirect_stderr(stderr):
         progress(2, 2, "of files read")
     self.assertIn("100.0% ...of files read", stderr.getvalue())
+
+
+class test_plot_diagnostics(unittest.TestCase):
+  def setUp(self):
+    self.data = {"dens": {"time": np.array([0.0, 1.0, 2.0]), "a": np.array([1.0, 5.0, 2.0])}}
+    self.ploter = plot_dictionary()
+    plt.close("all")
+
+  def tearDown(self):
+    plt.close("all")
+
+  def plot(self, options, names=("case",)):
+    args = self.ploter.parse_input_string("-dn dens -y a -x time --hide_plot " + options)
+    stdout = io.StringIO()
+    stderr = io.StringIO()
+    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+      self.ploter.plot_dict(args, [self.data], list(names))
+    return stdout.getvalue(), stderr.getvalue()
+
+  def test_notices_are_optional(self):
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      options = "-sd %s/saved -sa %s/plot.png" % (tmp_dir, tmp_dir)
+      self.assertEqual(self.plot(options), ("", ""))
+      with self.assertLogs("opppy", level=logging.INFO) as logs:
+        self.plot(options)
+      messages = "\n".join(logs.output)
+      self.assertIn("data saved as -- %s/saved_case.dens.a.dat" % tmp_dir, messages)
+      self.assertIn("Plot saved as -- %s/plot.png" % tmp_dir, messages)
+
+  def test_arrival_warning(self):
+    with self.assertLogs("opppy", level=logging.WARNING) as logs:
+      self.plot("-pa -yev 100.0")
+    self.assertIn("y never exceeds y_exceeds_value=100.0", logs.output[0])
+
+  def test_data_name_count_error(self):
+    with self.assertRaisesRegex(OPPPYInputError, r"dictionaries \(1\).*data names \(2\)"):
+      self.plot("", names=("one", "two"))
 
 
 if __name__ == "__main__":
