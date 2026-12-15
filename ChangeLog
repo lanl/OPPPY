@@ -1,3 +1,39 @@
+2026-12-15 Mathew Cleveland <cleveland@lanl.gov>
+    Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+    * OPPPY code style (version not yet bumped):
+        + Unreleased changes on the style branch
+
+    * Current dependencies:
+        + Python 3.X
+        + numpy
+        + scipy
+        + matplotlib
+        + h5py
+        + sphinx (to build documentation)
+        + multiprocess (for non-linux builds, multiprocessing for linux)
+        + ruff (to check the code style, optional)
+        + pre-commit (for the optional git commit hook)
+
+    * Summary of changes:
+        + Format the code base with ruff format (2 space indentation, 100
+          character lines) and sort imports
+        + Add ruff settings to pyproject.toml and a style optional dependency
+        + Add an optional pre-commit hook (.pre-commit-config.yaml)
+        + Add a style job to the GitHub workflow
+        + Add .git-blame-ignore-revs for the formatting only commit
+
+    * Corrected defects:
+        + Remove trailing whitespace and useless semicolons
+        + Use "not in" and "is not" tests
+
+    * New Features:
+        + N/A
+
+    * Known Defects:
+        + Long lines (E501) are not enforced yet
+        + Bare except clauses (E722) are not enforced yet
+
+
 2026-05-13 Mathew Cleveland <cleveland@lanl.gov>
     * OPPPY minor release:
         + OPPPY-0_1_14

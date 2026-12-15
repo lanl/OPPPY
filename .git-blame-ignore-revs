@@ -1,0 +1,4 @@
+# Formatting only commits that git blame should skip.
+# Enable locally with: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# Apply the ruff format of the whole code base
+ff82a84a710d54c16db472558fff2aae27b86fc1

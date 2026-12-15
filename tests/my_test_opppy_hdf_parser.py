@@ -1,34 +1,34 @@
 # a simple example opppy hdf parser
 import sys
+
 import h5py
 
-sys.path.append('..')
+sys.path.append("..")
 
 
-class my_test_opppy_hdf_parser():
-    '''
-    An example OPPPY dump parser that can extract data from a simple ASCII dump file
-    '''
-    def __init__(self):
-      # initialize the cycle parsing data
-      print("Initializing my_test_opppy_hdf_parser")
+class my_test_opppy_hdf_parser:
+  """
+  An example OPPPY dump parser that can extract data from a simple ASCII dump file
+  """
 
-    def build_data_dictionary(self, filename, dump_keys=None):
-        hdf_file = h5py.File(filename, "r")
-        data = {}
-        keys = hdf_file.keys()
+  def __init__(self):
+    # initialize the cycle parsing data
+    print("Initializing my_test_opppy_hdf_parser")
 
-        print(keys)
-        data = {}
-        for key in keys:
-            print(key)
-            print(hdf_file)
-            print(hdf_file[key])
-            print(hdf_file[key])
-            data[key] = hdf_file[key][:]
+  def build_data_dictionary(self, filename, dump_keys=None):
+    hdf_file = h5py.File(filename, "r")
+    data = {}
+    keys = hdf_file.keys()
 
-        hdf_file.close()
+    print(keys)
+    data = {}
+    for key in keys:
+      print(key)
+      print(hdf_file)
+      print(hdf_file[key])
+      print(hdf_file[key])
+      data[key] = hdf_file[key][:]
 
-        return data
-        
+    hdf_file.close()
 
+    return data
