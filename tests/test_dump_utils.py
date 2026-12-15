@@ -59,7 +59,6 @@ class test_opppy_dump_utils(unittest.TestCase):
     # extract all data from the example dump file
     data = dump_parser.build_data_dictionary(filename)
 
-    print(data)
     if OPPPY_UPGOLDS:
       goldfile = open(dir_path + "gold_dump0.p", "wb")
       pickle.dump(data, goldfile)
@@ -68,19 +67,16 @@ class test_opppy_dump_utils(unittest.TestCase):
     goldfile = open(dir_path + "gold_dump0.p", "rb")
     gold_data = pickle.load(goldfile)
     goldfile.close()
-    print(data)
-    print(gold_data)
     assert data.keys() == gold_data.keys()
     for k, v in gold_data.items():
       try:
         np.testing.assert_allclose(data[k], v)
-      except:
+      except (TypeError, AssertionError):
         assert data[k] == v
 
     # extract a subset of data from the example dump file
     sub_data = dump_parser.build_data_dictionary(filename, ["time", "density"])
 
-    print(sub_data)
     assert data != sub_data
     if OPPPY_UPGOLDS:
       goldfile = open(dir_path + "gold_sub_dump0.p", "wb")
@@ -94,7 +90,7 @@ class test_opppy_dump_utils(unittest.TestCase):
     for k, v in gold_data.items():
       try:
         np.testing.assert_allclose(sub_data[k], v)
-      except:
+      except (TypeError, AssertionError):
         assert sub_data[k] == v
 
   def test_append_dump_dictionary(self):
@@ -117,14 +113,10 @@ class test_opppy_dump_utils(unittest.TestCase):
     # Build initial pickle
     append_dumps(data, filenames, dump_parser)
 
-    print(data)
-
     # Append the second output file
     filenames = [dir_path + "example_dump2.txt"]
     # Build initial pickle
     append_dumps(data, filenames, dump_parser)
-
-    print(data)
 
     # Append the thrid output file
     filenames = [dir_path + "example_dump3.txt"]
@@ -139,7 +131,6 @@ class test_opppy_dump_utils(unittest.TestCase):
     goldfile = open(dir_path + "gold_dumps.p", "rb")
     gold_data = pickle.load(goldfile)
     goldfile.close()
-    print(data)
     data.pop("version")
     gold_data.pop("version")
     assert data.keys() == gold_data.keys()
@@ -148,7 +139,7 @@ class test_opppy_dump_utils(unittest.TestCase):
       for k, v in dump_dic.items():
         try:
           np.testing.assert_allclose(data[dump_name][k], v)
-        except:
+        except (TypeError, AssertionError):
           assert data[dump_name][k] == v
 
     # initialize a new data dictionary
@@ -164,7 +155,6 @@ class test_opppy_dump_utils(unittest.TestCase):
     # Build initial pickle
     append_dumps(data2, filenames, dump_parser)
 
-    print(data2)
     # Don't check the version for a match
     data2.pop("version")
     assert data2.keys() == gold_data.keys()
@@ -173,7 +163,7 @@ class test_opppy_dump_utils(unittest.TestCase):
       for k, v in dump_dic.items():
         try:
           np.testing.assert_allclose(data2[dump_name][k], v)
-        except:
+        except (TypeError, AssertionError):
           assert data2[dump_name][k] == v
 
     # TEST WITH THREADS
@@ -190,7 +180,6 @@ class test_opppy_dump_utils(unittest.TestCase):
     # Build initial pickle
     append_dumps(data3, filenames, dump_parser, nthreads=-1)
 
-    print(data3)
     # Don't check the version for a match
     data3.pop("version")
     assert data3.keys() == gold_data.keys()
@@ -199,7 +188,7 @@ class test_opppy_dump_utils(unittest.TestCase):
       for k, v in dump_dic.items():
         try:
           np.testing.assert_allclose(data3[dump_name][k], v)
-        except:
+        except (TypeError, AssertionError):
           assert data3[dump_name][k] == v
 
     # extract subset of dump data
@@ -213,7 +202,6 @@ class test_opppy_dump_utils(unittest.TestCase):
     # Build initial pickle
     append_dumps(sub_data, filenames, dump_parser, ["time", "density"])
 
-    print(sub_data)
     if OPPPY_UPGOLDS:
       goldfile = open(dir_path + "gold_sub_dumps.p", "wb")
       pickle.dump(sub_data, goldfile)
@@ -230,7 +218,7 @@ class test_opppy_dump_utils(unittest.TestCase):
       for k, v in dump_dic.items():
         try:
           np.testing.assert_allclose(sub_data[dump_name][k], v)
-        except:
+        except (TypeError, AssertionError):
           assert sub_data[dump_name][k] == v
 
     # TEST WITH THREADS
@@ -252,7 +240,7 @@ class test_opppy_dump_utils(unittest.TestCase):
       for k, v in dump_dic.items():
         try:
           np.testing.assert_allclose(sub_data2[dump_name][k], v)
-        except:
+        except (TypeError, AssertionError):
           assert sub_data2[dump_name][k] == v
 
   def test_point_value(self):
@@ -271,18 +259,13 @@ class test_opppy_dump_utils(unittest.TestCase):
     # extract a 1D data value
     point1d = point_value_1d(data, "cell_id", "pressure", 6.0)
     point_data["poin1d"] = point1d
-    print(point1d)
 
     point2d = point_value_2d(data, "x", "y", "temperature", 1.0, 2.0)
     point_data["poin2d"] = point2d
 
-    print(point2d)
-
-    print(data.keys())
     point3d = point_value_3d(data, "x", "y", "z", "density", 1.0, 2.0, 0.5)
     point_data["poin3d"] = point3d
 
-    print(point3d)
     if OPPPY_UPGOLDS:
       goldfile = open(dir_path + "gold_point_data.p", "wb")
       pickle.dump(point_data, goldfile)
@@ -315,18 +298,15 @@ class test_opppy_dump_utils(unittest.TestCase):
     tracer_x, tracer_y = extract_series_point(data, "time", "density", ["x"], [1.0])
     tracer_data["tracerx1"] = np.array([x[0] for x in tracer_x["time"]])
     tracer_data["tracery1"] = tracer_y["density"]
-    print(tracer_x, tracer_y)
     tracer_x, tracer_y = extract_series_point(data, "time", "density", ["x", "y"], [1.0, 2.0])
     tracer_data["tracerx2"] = np.array([x[0] for x in tracer_x["time"]])
 
     tracer_data["tracery2"] = tracer_y["density"]
-    print(tracer_x, tracer_y)
     tracer_x, tracer_y = extract_series_point(
       data, "time", "density", ["x", "y", "z"], [1.0, 2.0, 5.0]
     )
     tracer_data["tracerx3"] = np.array([x[0] for x in tracer_x["time"]])
     tracer_data["tracery3"] = tracer_y["density"]
-    print(tracer_x, tracer_y)
     if OPPPY_UPGOLDS:
       goldfile = open(dir_path + "gold_tracer_data.p", "wb")
       pickle.dump(tracer_data, goldfile)
@@ -395,7 +375,6 @@ class test_opppy_dump_utils(unittest.TestCase):
       origin="lower",
     )
     PyPlot.show()
-    print(gridxslice["temperature"].T)
     if OPPPY_UPGOLDS:
       goldfile = open(dir_path + "gold_grid_data.p", "wb")
       pickle.dump(check_data, goldfile)
@@ -435,7 +414,6 @@ class test_opppy_dump_utils(unittest.TestCase):
       check_data["x1" + str(i)] = tracer_grid[i]["x"]
       check_data["y1" + str(i)] = tracer_grid[i]["y"]
 
-    print(tracer_t, tracer_grid)
     tracer_t, tracer_grid = extract_series_2d(
       data, "time", "temperature", ["x", "y"], npts=4, box=[2.4, 1.0, 3.6, 1.8]
     )
@@ -445,8 +423,6 @@ class test_opppy_dump_utils(unittest.TestCase):
       check_data["x2" + str(i)] = tracer_grid[i]["x"]
       check_data["y2" + str(i)] = tracer_grid[i]["y"]
 
-    print(tracer_t, tracer_grid)
-    print(check_data)
     if OPPPY_UPGOLDS:
       goldfile = open(dir_path + "gold_2d_tracer_data.p", "wb")
       pickle.dump(check_data, goldfile)
@@ -482,7 +458,6 @@ class test_opppy_dump_utils(unittest.TestCase):
     )
     check_data["time"] = tracer_t["time"]
     check_data["temperature"] = tracer_grid[0]["temperature"]
-    print(tracer_t, tracer_grid)
 
     if OPPPY_UPGOLDS:
       goldfile = open(dir_path + "gold_2d_slice_tracer_data.p", "wb")
@@ -532,7 +507,6 @@ class test_opppy_dump_utils(unittest.TestCase):
     check_data["x2"] = x
     check_data["y2"] = y
 
-    print(x, y)
     PyPlot.plot(x, y)
     PyPlot.show()
     if OPPPY_UPGOLDS:
@@ -590,7 +564,6 @@ class test_opppy_dump_utils(unittest.TestCase):
       check_data["temperature1" + str(i)] = tracer_grid[i]["temperature"]
       check_data["x1" + str(i)] = tracer_grid[i]["distance"]
 
-    print(tracer_t, tracer_grid)
     tracer_t, tracer_grid = extract_series_line(
       data2d, "time", "temperature", ["x", "y"], [5.0, 1.0], [5.0, 2.0], npts=6
     )
@@ -599,7 +572,6 @@ class test_opppy_dump_utils(unittest.TestCase):
       check_data["temperature2" + str(i)] = tracer_grid[i]["temperature"]
       check_data["x2" + str(i)] = tracer_grid[i]["distance"]
 
-    print(tracer_t, tracer_grid)
     tracer_t, tracer_grid = extract_series_line(
       data3d, "time", "temperature", ["x", "y", "z"], [5.0, 1.0, 1.2], [5.0, 2.0, 1.75], npts=6
     )
@@ -607,7 +579,6 @@ class test_opppy_dump_utils(unittest.TestCase):
     for i in range(len(check_data["time3"])):
       check_data["temperature3" + str(i)] = tracer_grid[i]["temperature"]
       check_data["x3" + str(i)] = tracer_grid[i]["distance"]
-    print(tracer_t, tracer_grid)
 
     if OPPPY_UPGOLDS:
       goldfile = open(dir_path + "gold_line_data.p", "wb")
@@ -618,5 +589,4 @@ class test_opppy_dump_utils(unittest.TestCase):
     gold_data = pickle.load(goldfile)
     goldfile.close()
     for k, v in gold_data.items():
-      print(k, v, check_data[k])
       np.testing.assert_allclose(check_data[k], v)

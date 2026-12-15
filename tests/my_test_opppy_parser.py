@@ -1,6 +1,8 @@
 # a simple example opppy parser
 import re
 
+from opppy.diagnostics import logger
+
 
 class my_test_opppy_parser:
   """
@@ -14,7 +16,7 @@ class my_test_opppy_parser:
     self.cycle_opening_string = "#"
     self.cycle_closing_string = "#"
     self.file_end_string = None
-    print("Initializing my_test_opppy_parser")
+    logger.debug("Initializing my_test_opppy_parser")
 
   def add_parser_args(self, parser):
     parser.add_argument(
@@ -23,9 +25,9 @@ class my_test_opppy_parser:
 
   def pre_parse(self, args):
     if args.pre_parser_test is not None:
-      print("pre_parse hook works: args.pre_parser_test")
+      logger.debug("pre_parse hook works: args.pre_parser_test")
     else:
-      print("pre_parse hook works: None")
+      logger.debug("pre_parse hook works: None")
 
   def parse_cycle_string(self, cycle_string):
     # return dictionary of dictionaries

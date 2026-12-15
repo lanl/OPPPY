@@ -4,10 +4,26 @@ opppy package
 Submodules
 ----------
 
+opppy\.diagnostics module
+-------------------------
+
+.. automodule:: opppy.diagnostics
+    :members:
+    :undoc-members:
+    :show-inheritance:
+
 opppy\.dump\_utils module
 -------------------------
 
 .. automodule:: opppy.dump_utils
+    :members:
+    :undoc-members:
+    :show-inheritance:
+
+opppy\.errors module
+--------------------
+
+.. automodule:: opppy.errors
     :members:
     :undoc-members:
     :show-inheritance:
@@ -24,6 +40,14 @@ opppy\.output module
 --------------------
 
 .. automodule:: opppy.output
+    :members:
+    :undoc-members:
+    :show-inheritance:
+
+opppy\.pickle\_utils module
+---------------------------
+
+.. automodule:: opppy.pickle_utils
     :members:
     :undoc-members:
     :show-inheritance:

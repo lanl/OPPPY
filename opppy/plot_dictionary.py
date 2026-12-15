@@ -17,12 +17,13 @@ Dictionary Plotting class
 import argparse
 import re
 import shlex
-import sys
 import warnings
 
 import matplotlib.pyplot as plt
 import numpy as np
 
+from opppy.diagnostics import logger
+from opppy.errors import OPPPYInputError
 from opppy.plotting_help import add_plot_options, strip_pickle_extension
 
 # Remove empty legend box on all plots
@@ -69,13 +70,13 @@ class plot_dictionary:
         for yname in args.y_value_names:
           data[yname]
       return True
-    except:
+    except (AttributeError, KeyError, TypeError, IndexError):
       try:
         if args.series_key == args.x_value_name:
           return True
         else:
           return False
-      except:
+      except AttributeError:
         return False
 
   def setup_parser(self, parser):
@@ -122,9 +123,11 @@ class plot_dictionary:
     if args.hide_plot:
       plt.switch_backend("agg")
 
-    if len(dictionaries) is not len(data_names):
-      print("Error: len of dictionaries do not match length of associated data names")
-      sys.exit(0)
+    if len(dictionaries) != len(data_names):
+      raise OPPPYInputError(
+        "the number of dictionaries (%d) does not match the number of data names (%d)"
+        % (len(dictionaries), len(data_names))
+      )
 
     dictionary_name = args.dictionary_name
     yname = ""
@@ -192,7 +195,7 @@ class plot_dictionary:
             outputfile.write(outstring)
         data_name = ""
         if args.data_file_name is not None:
-          print(
+          logger.info(
             "data saved as -- "
             + args.data_file_name
             + "_"
@@ -206,11 +209,11 @@ class plot_dictionary:
           outputfile.close()
         if args.line_names is not None:
           if len(args.line_names) != len(args.y_value_names):
-            print("number of line names doesn't match the number of plotted lines")
-            print("line names have to be specified either for ALL or NONE of the plotted lines")
-            print("number of line names = ", len(args.line_names))
-            print("number of y_value_names = ", len(args.y_value_names))
-            sys.exit()
+            raise OPPPYInputError(
+              "the number of line names (%d) does not match the number of y value names (%d), "
+              "line names have to be specified either for ALL or NONE of them"
+              % (len(args.line_names), len(args.y_value_names))
+            )
           for temp_y_name, line_name in zip(args.y_value_names, args.line_names):
             if temp_y_name == yname:
               data_name = filename.split("/")[-1] + " - " + line_name
@@ -226,11 +229,11 @@ class plot_dictionary:
         data_line_type = ""
         if args.line_types is not None:
           if len(args.line_types) != len(args.y_value_names):
-            print("number of line types doesn't match the number of plotted lines")
-            print("line types have to be specified either for ALL or NONE of the lines")
-            print("number of line types = ", len(args.line_types))
-            print("number of y_value_names = ", len(args.y_value_names))
-            sys.exit()
+            raise OPPPYInputError(
+              "the number of line types (%d) does not match the number of y value names (%d), "
+              "line types have to be specified either for ALL or NONE of them"
+              % (len(args.line_types), len(args.y_value_names))
+            )
           for temp_y_name, line_type in zip(args.y_value_names, args.line_types):
             if temp_y_name == yname:
               data_line_type = line_type.strip(" ")
@@ -238,11 +241,11 @@ class plot_dictionary:
         data_line_color = ""
         if args.line_colors is not None:
           if len(args.line_colors) != len(data_names):
-            print("number of line colors doesn't match the number of inputs plotted")
-            print("line colors have to be specified either for ALL or NONE of the lines")
-            print("number of line colors = ", len(args.line_colors))
-            print("number of files plotted = ", len(data_names))
-            sys.exit()
+            raise OPPPYInputError(
+              "the number of line colors (%d) does not match the number of files plotted (%d), "
+              "line colors have to be specified either for ALL or NONE of them"
+              % (len(args.line_colors), len(data_names))
+            )
           for temp_filename, line_color in zip(data_names, args.line_colors):
             if temp_filename == filename:
               data_line_color = line_color
@@ -292,7 +295,7 @@ class plot_dictionary:
             last_x = x_value
             last_y = y_value
           if not found_arrival:
-            print("WARNING: y never exceeds y_exceeds_value=" + str(args.y_exceeds_value))
+            logger.warning("y never exceeds y_exceeds_value=%s", args.y_exceeds_value)
 
         if args.find_max_y:
           print(data_name, "max y value ", x[np.argmax(y)], y.max())
@@ -338,7 +341,7 @@ class plot_dictionary:
       plt.yscale("log")
     if args.figure_name is not None:
       plt.savefig(args.figure_name, dpi=args.figure_resolution)
-      print("Plot save as -- " + args.figure_name)
+      logger.info("Plot saved as -- " + args.figure_name)
     elif not args.hide_plot:
       warnings.filterwarnings("ignore")
       plt.show()

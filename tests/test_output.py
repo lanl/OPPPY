@@ -34,27 +34,21 @@ class test_opppy_outputs(unittest.TestCase):
     cycle_strings = get_output_lines(
       dir_path + "example_output.txt", "#cycle", "#cycle", "#end of file"
     )
-    print("All Data: ", cycle_strings)
     assert len(cycle_strings) == 2
     # only read cycle 1 data
     cycle_strings2 = get_output_lines(dir_path + "example_output.txt", "#cycle", "#cycle")
-    print("Cycle 1 Data:", cycle_strings2)
     assert len(cycle_strings2) == 1
     # only read cycle 2 data
     cycle_strings3 = get_output_lines(dir_path + "example_output.txt", "#cycle 2", "#")
-    print("Cycle 2 Data:", cycle_strings3)
     assert len(cycle_strings3) == 1 and cycle_strings2 != cycle_strings3
     # only read cycle 2 data
     cycle_strings4 = get_output_lines(dir_path + "example_output.txt", "#", "#")
-    print("No end file data:", cycle_strings4)
     assert len(cycle_strings4) == 2
     # read nothing
     cycle_strings5 = get_output_lines(dir_path + "example_output.txt", "#", "junk")
-    print("Bad end cycle string so no data:", cycle_strings5)
     assert len(cycle_strings5) == 0
     # read nothing
     cycle_strings6 = get_output_lines(dir_path + "example_output.txt", "junk", "#")
-    print("Bad start cycle string so no data:", cycle_strings6)
     assert len(cycle_strings6) == 0
 
   def test_extract_cycle_data(self):
@@ -81,8 +75,6 @@ class test_opppy_outputs(unittest.TestCase):
     goldfile.close()
     assert my_dictionary == gold_data
 
-    print(my_dictionary)
-
   def test_append_output_dictionary(self):
     """
     This test the append_pickle function
@@ -104,14 +96,10 @@ class test_opppy_outputs(unittest.TestCase):
     # Build initial pickle
     append_output_dictionary(data, output_files, opppy_parser)
 
-    print(data)
-
     # Append the second output file
     output_files = [dir_path + "output_example2.txt"]
     # Build initial pickle
     append_output_dictionary(data, output_files, opppy_parser)
-
-    print(data)
 
     # Append the thrid output file
     output_files = [dir_path + "output_example3.txt"]
@@ -144,7 +132,6 @@ class test_opppy_outputs(unittest.TestCase):
     # Build initial pickle
     append_output_dictionary(data2, output_files, opppy_parser)
 
-    print(data2)
     # Don't check the version for a match
     data2.pop("version")
     assert data2 == gold_data
@@ -162,7 +149,6 @@ class test_opppy_outputs(unittest.TestCase):
     # Build initial pickle
     append_output_dictionary(data3, output_files, opppy_parser, nthreads=-1)
 
-    print(data3)
     # Don't check the version for a match
     data3.pop("version")
     assert data3 == gold_data

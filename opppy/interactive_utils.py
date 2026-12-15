@@ -19,6 +19,7 @@ Interactive utilities define a set of function for command line interaction
 
 import argparse
 import io
+import os
 import pickle
 import re
 import shlex
@@ -40,6 +41,7 @@ from matplotlib.pyplot import (
 )
 from numpy import array
 
+from opppy.diagnostics import add_verbosity_options, ask, logger
 from opppy.dump_utils import (
   append_case,
   append_dumps,
@@ -50,8 +52,11 @@ from opppy.dump_utils import (
   extract_series_line,
   extract_series_point,
   generate_dump_dictionary_list,
+  print_pickle_dumps,
 )
-from opppy.output import append_output_dictionary, build_output_dictionary_list
+from opppy.errors import OPPPYInputError, check_version, cli_command
+from opppy.output import append_output_dictionary, build_output_dictionary_list, print_pickle_data
+from opppy.pickle_utils import read_pickle
 from opppy.plot_dictionary import plot_dictionary
 from opppy.plot_dump_dictionary import (
   plot_1d_dump_dictionary,
@@ -62,8 +67,60 @@ from opppy.plot_dump_dictionary import (
   series_pair,
 )
 from opppy.plotting_help import add_plot_options, get_plot_limits, logplot
-from opppy.tally import append_tally_dictionary, build_tally_dictionary_list
+from opppy.tally import (
+  append_tally_dictionary,
+  build_tally_dictionary_list,
+  print_pickle_tally,
+)
 from opppy.version import __version__
+
+
+def load_pickle_data(pickle_name):
+  """
+  Load an existing OPPPY pickle file or start a new data dictionary if it does not exist
+
+  arguments:
+    pickle_name - name of the pickle file
+
+  raises:
+    OPPPYDataError if the file cannot be read as a pickle
+    OPPPYVersionError if the file was built with another version of OPPPY
+  """
+  if not os.path.isfile(pickle_name):
+    logger.info("Generating a new pickle file - %s", pickle_name)
+    return {"version": __version__}
+  data = read_pickle(pickle_name)
+  logger.info("Appending to the existing pickle file - %s", pickle_name)
+  check_version(
+    data, "pickle file " + pickle_name, "Delete the old %s file and rebuild it" % pickle_name
+  )
+  return data
+
+
+def add_print_parser(subparser, print_function, data_type):
+  """
+  Add a "print" sub-command that lists the contents of OPPPY pickle files
+
+  arguments:
+    subparser - argparse sub-parsers object to add the sub-command to
+    print_function - function that prints the pickle files given in args.pickle_files
+    data_type - kind of pickle files that are printed (used in the help)
+  """
+  print_parser = subparser.add_parser(
+    "print",
+    help=" List the contents of %s pickle files: print --pickle_files your_%s_pickle_file.p"
+    % (data_type, data_type),
+  )
+  print_parser.add_argument(
+    "-pf",
+    "--pickle_files",
+    dest="pickle_files",
+    help="pickle files to list",
+    nargs="+",
+    required=True,
+  )
+  add_verbosity_options(print_parser)
+  print_parser.set_defaults(func=cli_command(print_function))
 
 
 def get_option_num(nmax):
@@ -73,7 +130,7 @@ def get_option_num(nmax):
 
   """
   while 1:
-    nvar = input("Enter the option number for the variable to plot - ")
+    nvar = ask("Enter the option number for the variable to plot - ")
     if nvar == "-q" or nvar == "q":
       sys.exit()
     if nvar == "":
@@ -81,8 +138,8 @@ def get_option_num(nmax):
     try:
       nvar = int(nvar)
       if nvar < 1 or nvar > nmax:
-        raise
-    except:
+        raise ValueError("option out of range")
+    except ValueError:
       print("Must chose between 1 and " + str(nmax))
       continue
     break
@@ -98,7 +155,7 @@ def get_option_series_value(series_name, series_data):
       series_data - numpy.array of available series data
   """
   while 1:
-    value = input(
+    value = ask(
       "Enter the series location value ("
       + series_name
       + " min="
@@ -116,8 +173,8 @@ def get_option_series_value(series_name, series_data):
     try:
       value = float(value)
       if value < min(series_data) or value > max(series_data):
-        raise
-    except:
+        raise ValueError("value out of range")
+    except ValueError:
       print(
         "Must chose between"
         + " min="
@@ -140,7 +197,7 @@ def get_key_num_vec(keys):
 
   nmax = len(keys) + 1
   while 1:
-    nvar = input("Enter the option number to plot (this can be a vector [1,2,3,..]) - ")
+    nvar = ask("Enter the option number to plot (this can be a vector [1,2,3,..]) - ")
     if nvar == "q":
       sys.exit()
     if nvar == "":
@@ -152,9 +209,9 @@ def get_key_num_vec(keys):
       try:
         val = int(var)
         if val < 1 or val > nmax:
-          raise
+          raise ValueError("option out of range")
         vals.append(val)
-      except:
+      except ValueError:
         print("Must chose between 1 and " + str(nmax))
         continue
     break
@@ -189,6 +246,7 @@ class interactive_output_parser:
     self.pickle_output_parser(self.subparser)
     self.plot_dictionary_parser(self.subparser)
     self.plot_output_parser(self.subparser)
+    add_print_parser(self.subparser, print_pickle_data, "output")
 
   def append_pickle(self, args):
     """
@@ -199,24 +257,7 @@ class interactive_output_parser:
       arguments:
         args - Parsed input arguments
     """
-    data = {}
-    data["version"] = __version__
-    try:
-      data = pickle.load(open(args.pickle_name, "rb"))
-      print("Appending to the existing pickle file - ", args.pickle_name)
-    except:
-      print("Generating a new pickle file - ", args.pickle_name)
-
-    if "version" not in data or not (data["version"] == __version__):
-      print("")
-      print("Error: pickle file does not match this version of OPPPY")
-      if "version" in data:
-        print(args.pickle_name, "was build with version", data["version"])
-      else:
-        print("This ", args.pickle_name, " has no version")
-      print("This version of OPPPY is ", __version__)
-      print("Delete the old ", args.pickle_name, "file and rebuild it")
-      sys.exit(0)
+    data = load_pickle_data(args.pickle_name)
 
     if hasattr(self.opppy_parser, "pre_parse"):
       self.opppy_parser.pre_parse(args)
@@ -230,7 +271,7 @@ class interactive_output_parser:
       self.opppy_parser.post_parse(args, data)
 
     pickle.dump(data, open(args.pickle_name, "wb"))
-    print("Output Data Saved To: ", args.pickle_name)
+    logger.info("Output Data Saved To: %s", args.pickle_name)
 
   def pickle_output_parser(self, subparser):
     pickle_parser = subparser.add_parser(
@@ -273,7 +314,8 @@ class interactive_output_parser:
     )
     if hasattr(self.opppy_parser, "add_parser_args"):
       self.opppy_parser.add_parser_args(pickle_parser)
-    pickle_parser.set_defaults(func=self.append_pickle)
+    add_verbosity_options(pickle_parser)
+    pickle_parser.set_defaults(func=cli_command(self.append_pickle))
 
   def plot_dictionary_parser(self, subparser):
     """
@@ -312,7 +354,8 @@ class interactive_output_parser:
     self.dict_ploter.setup_parser(plot_parser)
     if hasattr(self.opppy_parser, "add_parser_args"):
       self.opppy_parser.add_parser_args(plot_parser)
-    plot_parser.set_defaults(func=self.plot_dictionary)
+    add_verbosity_options(plot_parser)
+    plot_parser.set_defaults(func=cli_command(self.plot_dictionary))
 
   def plot_dictionary(self, args):
     """
@@ -374,7 +417,8 @@ class interactive_output_parser:
     )
     if hasattr(self.opppy_parser, "add_parser_args"):
       self.opppy_parser.add_parser_args(plot_output_parser)
-    plot_output_parser.set_defaults(func=self.plot_output)
+    add_verbosity_options(plot_output_parser)
+    plot_output_parser.set_defaults(func=cli_command(self.plot_output))
 
   def get_plot_option(self):
     """
@@ -382,13 +426,14 @@ class interactive_output_parser:
 
     """
     while 1:
-      opt = input("Additional options (-h for list and -q to quit): ")
+      opt = ask("Additional options (-h for list and -q to quit): ")
       input_args = opt.split()
       parser = self.get_interactive_plot_parser()
       try:
         args = parser.parse_args(input_args)
         break
-      except:
+      except SystemExit:
+        # argparse exits on invalid input (and after printing the help), keep prompting
         parser.print_help()
 
     if args.quit:
@@ -520,7 +565,8 @@ class interactive_output_parser:
 
         try:
           figure(figsize=(xsize, ysize))
-        except:
+        except Exception:
+          # no usable display, fall back to the non-interactive backend
           plt.switch_backend("agg")
           figure(figsize=(xsize, ysize))
 
@@ -598,7 +644,7 @@ class interactive_output_parser:
           ylab = option.y_label
         if option.legend_labels is not None:
           if len(plabels) < len(option.legend_labels):
-            print("You specified more labels then there are plots")
+            logger.warning("You specified more legend labels than there are plots")
           else:
             for i in range(len(option.legend_labels)):
               plabels[i] = option.legend_labels[i]
@@ -628,7 +674,7 @@ class interactive_output_parser:
             print("# ", xlab, ylab, file=outfile)
             for j in range(len(x[i])):
               print("%15e  %15e" % (x[i][j] * scale_x, y[i][j] * scale_y), file=outfile)
-            print("Data written to - ", outfile_name)
+            logger.info("Data written to - %s", outfile_name)
             outfile.close()
 
         xlabel(xlab)
@@ -770,6 +816,7 @@ class interactive_dump_parser:
     self.plot_series_point_parser(self.subparser)
     self.plot_series_line_parser(self.subparser)
     self.plot_series_contour_parser(self.subparser)
+    add_print_parser(self.subparser, print_pickle_dumps, "dump")
 
   def plot_1d_parser(self, subparser):
     """
@@ -817,7 +864,8 @@ class interactive_dump_parser:
     self.ploter_1d.setup_parser(plot_parser)
     if hasattr(self.dump_parser, "add_parser_args"):
       self.dump_parser.add_parser_args(plot_parser)
-    plot_parser.set_defaults(func=self.plot_1d)
+    add_verbosity_options(plot_parser)
+    plot_parser.set_defaults(func=cli_command(self.plot_1d))
 
   def plot_2d_parser(self, subparser):
     """
@@ -865,7 +913,8 @@ class interactive_dump_parser:
     self.ploter_2d.setup_parser(plot_parser)
     if hasattr(self.dump_parser, "add_parser_args"):
       self.dump_parser.add_parser_args(plot_parser)
-    plot_parser.set_defaults(func=self.plot_2d)
+    add_verbosity_options(plot_parser)
+    plot_parser.set_defaults(func=cli_command(self.plot_2d))
 
   def plot_3d_parser(self, subparser):
     """
@@ -913,7 +962,8 @@ class interactive_dump_parser:
     self.ploter_3d.setup_parser(plot_parser)
     if hasattr(self.dump_parser, "add_parser_args"):
       self.dump_parser.add_parser_args(plot_parser)
-    plot_parser.set_defaults(func=self.plot_3d)
+    add_verbosity_options(plot_parser)
+    plot_parser.set_defaults(func=cli_command(self.plot_3d))
 
   def plot_3d(self, args):
     dictionaries = generate_dump_dictionary_list(
@@ -971,7 +1021,8 @@ class interactive_dump_parser:
     )
     if hasattr(self.dump_parser, "add_parser_args"):
       self.dump_parser.add_parser_args(pickle_parser)
-    pickle_parser.set_defaults(func=self.pickle_dumps)
+    add_verbosity_options(pickle_parser)
+    pickle_parser.set_defaults(func=cli_command(self.pickle_dumps))
 
   def pickle_dumps(self, args):
     """
@@ -981,25 +1032,7 @@ class interactive_dump_parser:
     arguments:
       args - Parsed input arguments
     """
-    print("Pickle Dumps")
-    dumps = {}
-    dumps["version"] = __version__
-    try:
-      dumps = pickle.load(open(args.pickle_name, "rb"))
-      print("Appending to the existing pickle file - ", args.pickle_name)
-    except:
-      print("Generating a new pickle file - ", args.pickle_name)
-
-    if "version" not in dumps or not (dumps["version"] == __version__):
-      print("")
-      print("Error: pickle file does not match this version of OPPPY")
-      if "version" in dumps:
-        print(args.pickle_name, "was build with version", dumps["version"])
-      else:
-        print("This ", args.pickle_name, " has no version")
-      print("This version of OPPPY is ", __version__)
-      print("Delete the old ", args.pickle_name, "file and rebuild it")
-      sys.exit(0)
+    dumps = load_pickle_data(args.pickle_name)
 
     if args.dump_files is not None:
       append_dumps(dumps, args.dump_files, self.dump_parser, args.key_words, args.nthreads)
@@ -1007,7 +1040,7 @@ class interactive_dump_parser:
       append_case(dumps, args.case_file, self.dump_parser, args.key_words)
 
     pickle.dump(dumps, open(args.pickle_name, "wb"))
-    print("Dump Data Saved To: ", args.pickle_name)
+    logger.info("Dump Data Saved To: %s", args.pickle_name)
 
   def plot_series_point_parser(self, subparser):
     """
@@ -1106,7 +1139,8 @@ class interactive_dump_parser:
     plot_parser.add_argument("-y", "--y_data", dest="y_value_name", help=argparse.SUPPRESS)
     if hasattr(self.dump_parser, "add_parser_args"):
       self.dump_parser.add_parser_args(plot_parser)
-    plot_parser.set_defaults(func=self.plot_series_point)
+    add_verbosity_options(plot_parser)
+    plot_parser.set_defaults(func=cli_command(self.plot_series_point))
 
   def plot_series_point(self, args):
     series_names = []
@@ -1276,7 +1310,8 @@ class interactive_dump_parser:
     plot_parser.add_argument("-y", "--y_data", dest="y_value_name", help=argparse.SUPPRESS)
     if hasattr(self.dump_parser, "add_parser_args"):
       self.dump_parser.add_parser_args(plot_parser)
-    plot_parser.set_defaults(func=self.plot_series_line)
+    add_verbosity_options(plot_parser)
+    plot_parser.set_defaults(func=cli_command(self.plot_series_line))
 
   def plot_series_line(self, args):
 
@@ -1428,7 +1463,8 @@ class interactive_dump_parser:
     plot_parser.add_argument("-y", "--y_data", dest="y_value_name", help=argparse.SUPPRESS)
     if hasattr(self.dump_parser, "add_parser_args"):
       self.dump_parser.add_parser_args(plot_parser)
-    plot_parser.set_defaults(func=self.plot_series_contour)
+    add_verbosity_options(plot_parser)
+    plot_parser.set_defaults(func=cli_command(self.plot_series_contour))
 
   def plot_series_contour(self, args):
 
@@ -1438,8 +1474,9 @@ class interactive_dump_parser:
       tracer_grid = {}
       if args.z_slice_location is not None:
         if len(args.dimension_keys) != 3:
-          print("Error: z_slice_location specified so length of dimension_keys must be 3")
-          sys.exit(0)
+          raise OPPPYInputError(
+            "z_slice_location is specified so the length of dimension_keys must be 3"
+          )
         tracer_t, tracer_grid = extract_series_2d_slice(
           dictionary_list,
           args.series_key,
@@ -1451,8 +1488,8 @@ class interactive_dump_parser:
         )
       else:
         if len(args.dimension_keys) != 2:
-          print(
-            "Error: z_slice_location specified is not specified so length of dimension_keys must be 2"
+          raise OPPPYInputError(
+            "z_slice_location is not specified so the length of dimension_keys must be 2"
           )
         tracer_t, tracer_grid = extract_series_2d(
           dictionary_list,
@@ -1473,8 +1510,9 @@ class interactive_dump_parser:
       tracer_grid = {}
       if args.z_slice_location is not None:
         if len(args.dimension_keys) != 3:
-          print("Error: z_slice_location specified so length of dimension_keys must be 3")
-          sys.exit(0)
+          raise OPPPYInputError(
+            "z_slice_location is specified so the length of dimension_keys must be 3"
+          )
         tracer_t, tracer_grid = extract_series_2d_slice(
           dictionary_list,
           args.series_key,
@@ -1486,8 +1524,8 @@ class interactive_dump_parser:
         )
       else:
         if len(args.dimension_keys) != 2:
-          print(
-            "Error: z_slice_location specified is not specified so length of dimension_keys must be 2"
+          raise OPPPYInputError(
+            "z_slice_location is not specified so the length of dimension_keys must be 2"
           )
         tracer_t, tracer_grid = extract_series_2d(
           dictionary_list,
@@ -1504,8 +1542,9 @@ class interactive_dump_parser:
       tracer_grid = {}
       if args.z_slice_location is not None:
         if len(args.dimension_keys) != 3:
-          print("Error: z_slice_location specified so length of dimension_keys must be 3")
-          sys.exit(0)
+          raise OPPPYInputError(
+            "z_slice_location is specified so the length of dimension_keys must be 3"
+          )
         tracer_t, tracer_grid = extract_series_2d_slice(
           dictionary_list,
           args.series_key,
@@ -1517,8 +1556,8 @@ class interactive_dump_parser:
         )
       else:
         if len(args.dimension_keys) != 2:
-          print(
-            "Error: z_slice_location specified is not specified so length of dimension_keys must be 2"
+          raise OPPPYInputError(
+            "z_slice_location is not specified so the length of dimension_keys must be 2"
           )
         tracer_t, tracer_grid = extract_series_2d(
           dictionary_list,
@@ -1571,6 +1610,7 @@ class interactive_tally_parser:
     self.pickle_tally_parser(self.subparser)
     self.plot_tally_parser(self.subparser)
     self.plot_interactive_tally_parser(self.subparser)
+    add_print_parser(self.subparser, print_pickle_tally, "tally")
 
   def append_pickle(self, args):
     """
@@ -1581,24 +1621,7 @@ class interactive_tally_parser:
       arguments:
         args - Parsed input arguments
     """
-    data = {}
-    data["version"] = __version__
-    try:
-      data = pickle.load(open(args.pickle_name, "rb"))
-      print("Appending to the existing pickle file - ", args.pickle_name)
-    except:
-      print("Generating a new pickle file - ", args.pickle_name)
-
-    if "version" not in data or not (data["version"] == __version__):
-      print("")
-      print("Error: pickle file does not match this version of OPPPY")
-      if "version" in data:
-        print(args.pickle_name, "was build with version", data["version"])
-      else:
-        print("This ", args.pickle_name, " has no version")
-      print("This version of OPPPY is ", __version__)
-      print("Delete the old ", args.pickle_name, "file and rebuild it")
-      sys.exit(0)
+    data = load_pickle_data(args.pickle_name)
 
     if hasattr(self.opppy_parser, "pre_parse"):
       self.opppy_parser.pre_parse(args)
@@ -1612,7 +1635,7 @@ class interactive_tally_parser:
       self.opppy_parser.post_parse(args, data)
 
     pickle.dump(data, open(args.pickle_name, "wb"))
-    print("Output Data Saved To: ", args.pickle_name)
+    logger.info("Output Data Saved To: %s", args.pickle_name)
 
   def pickle_tally_parser(self, subparser):
     pickle_parser = subparser.add_parser(
@@ -1655,7 +1678,8 @@ class interactive_tally_parser:
     )
     if hasattr(self.opppy_parser, "add_parser_args"):
       self.opppy_parser.add_parser_args(pickle_parser)
-    pickle_parser.set_defaults(func=self.append_pickle)
+    add_verbosity_options(pickle_parser)
+    pickle_parser.set_defaults(func=cli_command(self.append_pickle))
 
   def plot_tally_parser(self, subparser):
     """
@@ -1711,7 +1735,8 @@ class interactive_tally_parser:
     self.dict_ploter.setup_parser(plot_parser)
     if hasattr(self.opppy_parser, "add_parser_args"):
       self.opppy_parser.add_parser_args(plot_parser)
-    plot_parser.set_defaults(func=self.plot_tally)
+    add_verbosity_options(plot_parser)
+    plot_parser.set_defaults(func=cli_command(self.plot_tally))
 
   def plot_tally(self, args):
     """
@@ -1818,7 +1843,8 @@ class interactive_tally_parser:
     )
     if hasattr(self.opppy_parser, "add_parser_args"):
       self.opppy_parser.add_parser_args(plot_parser)
-    plot_parser.set_defaults(func=self.plot_interactive_tally)
+    add_verbosity_options(plot_parser)
+    plot_parser.set_defaults(func=cli_command(self.plot_interactive_tally))
 
   def get_plot_option(self):
     """
@@ -1826,13 +1852,14 @@ class interactive_tally_parser:
 
     """
     while 1:
-      opt = input("Additional options (-h for list and -q to quit): ")
+      opt = ask("Additional options (-h for list and -q to quit): ")
       input_args = opt.split()
       parser = self.get_interactive_plot_parser()
       try:
         args = parser.parse_args(input_args)
         break
-      except:
+      except SystemExit:
+        # argparse exits on invalid input (and after printing the help), keep prompting
         parser.print_help()
 
     if args.quit:
@@ -1950,7 +1977,8 @@ class interactive_tally_parser:
 
         try:
           figure(figsize=(xsize, ysize))
-        except:
+        except Exception:
+          # no usable display, fall back to the non-interactive backend
           plt.switch_backend("agg")
           figure(figsize=(xsize, ysize))
 
@@ -2082,7 +2110,7 @@ class interactive_tally_parser:
           ylab = option.y_label
         if option.legend_labels is not None:
           if len(plabels) < len(option.legend_labels):
-            print("You specified more labels then there are plots")
+            logger.warning("You specified more legend labels than there are plots")
           else:
             for i in range(len(option.legend_labels)):
               plabels[i] = option.legend_labels[i]
@@ -2112,7 +2140,7 @@ class interactive_tally_parser:
             print("# ", xlab, ylab, file=outfile)
             for j in range(len(x[i])):
               print("%15e  %15e" % (x[i][j] * scale_x, y[i][j] * scale_y), file=outfile)
-            print("Data written to - ", outfile_name)
+            logger.info("Data written to - %s", outfile_name)
             outfile.close()
 
         xlabel(xlab)

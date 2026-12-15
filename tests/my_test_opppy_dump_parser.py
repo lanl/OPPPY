@@ -3,6 +3,7 @@ import sys
 
 from numpy import array
 
+from opppy.diagnostics import logger
 from opppy.plotting_help import str_vector_to_float_vector
 
 sys.path.append("..")
@@ -15,7 +16,7 @@ class my_test_opppy_dump_parser:
 
   def __init__(self):
     # initialize the cycle parsing data
-    print("Initializing my_test_opppy_dump_parser")
+    logger.debug("Initializing my_test_opppy_dump_parser")
 
   def build_data_dictionary(self, filename, dump_keys=None):
     dump_file = open(filename, "r")

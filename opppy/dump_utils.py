@@ -23,14 +23,16 @@
   extract_series_line
   extract_series_2d
   extract_series_2d_slice
+  append_dumps
+  print_pickle_dumps
+  print_dump_dictionary_data
 """
 
 import math
 import pickle
 import platform
-import sys
 
-from numpy import array, linspace, mgrid, sqrt
+from numpy import array, asarray, issubdtype, linspace, mgrid, number, sqrt
 
 if "linux" in platform.system().lower():
   from multiprocessing import Manager, Process, cpu_count
@@ -38,6 +40,9 @@ else:
   # Protect against multiprocessing fork issue on Windows and Mac
   from multiprocess import Manager, Process, cpu_count
 
+from opppy.diagnostics import info_enabled, logger
+from opppy.errors import OPPPYDataError, OPPPYInputError
+from opppy.pickle_utils import RULE, print_pickle_header, read_pickle
 from opppy.progress import progress
 from opppy.version import __version__
 
@@ -332,9 +337,11 @@ def extract_series_point(
       method - Method for interpolation
   """
   dim = len(dim_keys)
-  if len(point_values) is not dim:
-    print("ERROR: length of point values do not match the length of point keys")
-    sys.exit(0)
+  if len(point_values) != dim:
+    raise OPPPYInputError(
+      "length of point_values (%d) does not match the length of dim_keys (%d)"
+      % (len(point_values), dim)
+    )
   T = []
   Y = []
   for data in data_list:
@@ -406,12 +413,16 @@ def extract_series_line(
       method - Method for interpolation
   """
   dim = len(dim_keys)
-  if len(point0_values) is not dim:
-    print("ERROR: length of point values do not match the length of point keys")
-    sys.exit(0)
-  if len(point1_values) is not dim:
-    print("ERROR: length of point values do not match the length of point keys")
-    sys.exit(0)
+  if len(point0_values) != dim:
+    raise OPPPYInputError(
+      "length of point0_values (%d) does not match the length of dim_keys (%d)"
+      % (len(point0_values), dim)
+    )
+  if len(point1_values) != dim:
+    raise OPPPYInputError(
+      "length of point1_values (%d) does not match the length of dim_keys (%d)"
+      % (len(point1_values), dim)
+    )
   T = []
   grid = []
   for data in data_list:
@@ -479,8 +490,9 @@ def extract_series_2d(
   """
   dim = len(dim_keys)
   if dim != 2:
-    print("ERROR: 2D series can only be used with 2 dimensional data")
-    sys.exit(0)
+    raise OPPPYInputError(
+      "2D series can only be used with 2 dimensional data (dim_keys length is %d)" % dim
+    )
   T = []
   grid = []
   for data in data_list:
@@ -525,16 +537,19 @@ def extract_series_2d_slice(
   """
   dim = len(dim_keys)
   if dim != 3:
-    print("ERROR: 3d slice can only be used with 3 dimensional data")
-    sys.exit(0)
+    raise OPPPYInputError(
+      "3D slice can only be used with 3 dimensional data (dim_keys length is %d)" % dim
+    )
   T = []
   grid = []
   for data in data_list:
     if len(data[series_key]) == 1:
       T.append(data[series_key][0])
     else:
-      print("Error: series_key dictionary item must return a single value (i.e. cycle or time)")
-      sys.exit(0)
+      raise OPPPYDataError(
+        "series_key '%s' dictionary item must return a single value (i.e. cycle or time)"
+        % series_key
+      )
 
     grid.append(
       data2grid3Dslice(
@@ -565,15 +580,14 @@ def append_dumps(data, dump_files, opppy_parser, key_words=None, nthreads=0):
 
   total = len(dump_files)
   count = 0
-  print("")
-  print("Number of files to be read: ", total)
+  logger.info("Number of files to be read: %d", total)
   nthreads = cpu_count() if nthreads < 0 else nthreads
   if nthreads > 0:
 
     def thread_all(file_name, key_words, result_d):
       result_d[file_name.split("/")[-1]] = opppy_parser.build_data_dictionary(file_name, key_words)
 
-    print("Number of threads used for processing: ", nthreads)
+    logger.info("Number of threads used for processing: %d", nthreads)
     for stride in range(math.ceil(float(total) / float(nthreads))):
       files = dump_files[
         nthreads * stride : array([nthreads * (stride + 1), len(dump_files)]).min()
@@ -606,9 +620,26 @@ def append_dumps(data, dump_files, opppy_parser, key_words=None, nthreads=0):
       count += 1
       progress(count, total, "of dump files read")
 
-  print("")
-  print("")
-  print_dump_dictionary_data(data)
+  if info_enabled():
+    print_dump_dictionary_data(data)
+
+
+def print_pickle_dumps(args):
+  """
+  This function prints all relevant data in a pickle dump file
+
+  args:
+     args - argeparse data structure with the list of pickle file names (pickle_files)
+
+  raises:
+    OPPPYInputError if a pickle file does not exist
+    OPPPYDataError if a pickle file cannot be read
+  """
+  for pickle_file_name in args.pickle_files:
+    data = read_pickle(pickle_file_name)
+    print(RULE)
+    print("#############    Data for ", pickle_file_name.split("/")[-1], "  #################")
+    print_dump_dictionary_data(data)
 
 
 def print_dump_dictionary_data(data):
@@ -618,42 +649,42 @@ def print_dump_dictionary_data(data):
   args:
      data - python dump dictionary data to be read
   """
-  print("######################################################")
-  print("##      Built with: OPPPY " + data["version"] + "     ##")
-  print("######################################################")
-  print("#############     APPEND FILE HISTORY      ###########")
-  print("######################################################")
-  print("This pickle has been appended in the following order:")
-  print("######################################################")
-  for file_name in list(data.keys()):
-    print(file_name)
-  print("######################################################")
-
-  print("This pickle has the following dictionary items:")
-  print("######################################################")
-  for key in list(data.keys()):
-    if key == "appended_files" or key == "version":
-      continue
+  dump_names = [key for key in data.keys() if key not in ("appended_files", "version")]
+  print_pickle_header(data, dump_names, "pickle")
+  for key in dump_names:
     print(key, ":", end="\n  ")
+    if not isinstance(data[key], dict):
+      print("value = ", data[key])
+      continue
     print("keys:")
     for data_key in list(data[key].keys()):
+      value = data[key][data_key]
       try:
-        len(data[key][data_key])
+        size = len(value)
+      except TypeError:
+        print("    ", data_key, ": value = ", value, end="\n")
+        continue
+      try:
+        values = asarray(value)
+      except ValueError:
+        # ragged data does not have a meaningful range
+        values = None
+      if values is not None and issubdtype(values.dtype, number) and values.size > 0:
         print(
           "    ",
           data_key,
           ": size = ",
-          len(data[key][data_key]),
+          size,
           " min =",
-          min(data[key][data_key]),
+          values.min(),
           " max = ",
-          max(data[key][data_key]),
+          values.max(),
           end="\n",
         )
-      except:
-        print("    ", data_key, ": value = ", data[key][data_key], end="\n")
+      else:
+        print("    ", data_key, ": size = ", size, end="\n")
     print("")
-  print("######################################################")
+  print(RULE)
 
 
 def generate_dump_dictionary_list(
@@ -712,9 +743,8 @@ def append_case(data, case_file, opppy_parser, key_words=None, dump_names=None):
   # append new dictionary data to the pickle file
   data = opppy_parser.append_case_dictionary(data, case_file, key_words, dump_names)
 
-  print("")
-  print("")
-  print_dump_dictionary_data(data)
+  if info_enabled():
+    print_dump_dictionary_data(data)
 
 
 def build_case_data_list(case_file, dump_names, opppy_dump_parser, key_words=None):

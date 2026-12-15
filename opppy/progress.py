@@ -19,14 +19,28 @@
 # OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 import sys
 
+from opppy.diagnostics import info_enabled
+
 
 def progress(count, total, status=""):
-  sys.stdout.flush()  #
+  """
+  Show a progress bar on stderr. The bar is an informational diagnostic so it is only
+  shown when the verbosity is raised (see :func:`opppy.diagnostics.set_verbosity`).
+
+  arguments:
+    count how many items have been completed
+    total the total number of items
+    status text added to the end of the bar
+  """
+  if total <= 0 or not info_enabled():
+    return
   bar_len = 60
   filled_len = int(round(bar_len * count / float(total)))
 
   percents = round(100.0 * count / float(total), 1)
   bar = "=" * filled_len + "-" * (bar_len - filled_len)
 
-  sys.stdout.write("[%s] %s%s ...%s\r" % (bar, percents, "%", status))
-  sys.stdout.flush()  #
+  sys.stderr.write("[%s] %s%s ...%s\r" % (bar, percents, "%", status))
+  if count >= total:
+    sys.stderr.write("\n")
+  sys.stderr.flush()

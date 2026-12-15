@@ -1,5 +1,105 @@
 2026-12-15 Mathew Cleveland <cleveland@lanl.gov>
     Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+    * OPPPY dictionary printing (version not yet bumped):
+        + Unreleased changes on the dictionary-print branch
+
+    * Current dependencies:
+        + Python 3.X
+        + numpy
+        + scipy
+        + matplotlib
+        + h5py
+        + sphinx (to build documentation)
+        + multiprocess (for non-linux builds, multiprocessing for linux)
+        + ruff (to check the code style, optional)
+        + pre-commit (for the optional git commit hook)
+
+    * Summary of changes:
+        + Add a "print" sub-command (-pf <pickle files>) to the output, tally, and
+          dump interactive parsers to list the contents of pickle files
+        + Add print_pickle_dumps and the opppy.pickle_utils module (read_pickle,
+          print_pickle_header, and print_columns) shared by the three listings
+
+    * Corrected defects:
+        + print_pickle_data and print_pickle_tally split a list of file names into
+          characters and failed to read the pickles
+        + The pickle listings no longer fail on a missing pickle, entries that are not
+          dictionaries, missing appended files, or an empty list of times and report
+          missing and unreadable pickle files as OPPPY errors
+        + The tally listing skipped any data dictionary with a name that is part of
+          "cycle_info_keys" (for example "cycle") and failed without cycle_info_keys
+        + The dump listing printed the pickle version as a file name and printed
+          meaningless minimum and maximum values for nested data such as xy_verts
+
+    * New Features:
+        + python my_parser.py <output|tally|dump> print -pf <pickle files>
+
+    * Known Defects:
+        + Not all plotting features have been tested.
+        + Only cycle and time data is ignored when listing plot options
+        + Long lines (E501) are not enforced yet
+
+
+2026-12-15 Mathew Cleveland <cleveland@lanl.gov>
+    Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+    * OPPPY diagnostics and error handling (version not yet bumped):
+        + Unreleased changes on the diagnostics branch
+
+    * Current dependencies:
+        + Python 3.X
+        + numpy
+        + scipy
+        + matplotlib
+        + h5py
+        + sphinx (to build documentation)
+        + multiprocess (for non-linux builds, multiprocessing for linux)
+        + ruff (to check the code style, optional)
+        + pre-commit (for the optional git commit hook)
+
+    * Summary of changes:
+        + Add opppy.errors with OPPPYError, OPPPYInputError, OPPPYDataError, and
+          OPPPYVersionError. Library functions now raise these exceptions with a
+          helpful message instead of printing a message and calling sys.exit(0)
+        + Add opppy.diagnostics. Diagnostic messages (file and thread counts, the
+          progress bar, the dictionary summary after appending data, and the data,
+          plot, and pickle saved notices) are logged to the "opppy" logger and are
+          hidden by default. Warnings are shown by default
+        + Add -vb/--verbose (use twice for debug) and -qt/--quiet options to the
+          interactive parser command line interfaces
+        + The command line interfaces report an OPPPY error as "Error: <message>"
+          on stderr and exit with status 1 (previously the status was 0)
+        + Add a -lf/--log_file option that appends a time stamped log of the OPPPY
+          version, the working directory, the command line, every answer typed at
+          an interactive prompt, and all of the diagnostics (including debug messages)
+          to a file so a session can be reviewed and repeated later
+        + Add the OPPPY_VERBOSITY (quiet, warning, info, or debug) and OPPPY_LOG_FILE
+          environment variables to set the default verbosity and log file once. The
+          -vb, -qt, and -lf options take precedence over the environment
+        + Remove debug print statements from the library, tests, and example parsers
+        + Replace bare except clauses with specific exceptions and enforce this
+          with the E722 style check
+
+    * Corrected defects:
+        + An unreadable pickle file is no longer silently replaced by a new one
+        + The z slice option errors of the series contour parser no longer continue
+          after the error is reported
+        + Mismatched line names, types, and colors are reported with the number of
+          values that were given and expected
+
+    * New Features:
+        + Optional diagnostics (-vb/-qt and the "opppy" logger)
+        + Session log file (-lf)
+        + Exceptions that can be caught by programs that use the library
+
+    * Known Defects:
+        + Not all plotting features have been tested.
+        + Only cycle and time data is ignored when listing plot options
+        + Dictionary printing options should be fixed
+        + Long lines (E501) are not enforced yet
+
+
+2026-12-15 Mathew Cleveland <cleveland@lanl.gov>
+    Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
     * OPPPY code style (version not yet bumped):
         + Unreleased changes on the style branch
 

@@ -16,12 +16,14 @@ dir_path = os.path.dirname(os.path.realpath(__file__)) + "/"
 
 import contextlib
 import io
+import re
 import tempfile
 import unittest
 
 import matplotlib.pyplot as plt
 import numpy as np
 
+from opppy.errors import OPPPYInputError
 from opppy.output import append_output_dictionary
 from opppy.plot_dictionary import plot_dictionary
 from opppy.version import __version__
@@ -50,8 +52,6 @@ class test_dict_plotting(unittest.TestCase):
     # Build initial pickle
     append_output_dictionary(data, output_files, opppy_parser)
 
-    print(data)
-
     ploter = plot_dictionary()
     tmp_dir = tempfile.TemporaryDirectory()
     tmp_dir_path = tmp_dir.name + "/"
@@ -61,7 +61,6 @@ class test_dict_plotting(unittest.TestCase):
     args = ploter.parse_input_string(plot_string)
 
     # check if data is available
-    print("Is data available ", ploter.is_data_available(args, data))
 
     # generate a plot given my plotting arguments, dictionary, and data name
     ploter.plot_dict(args, [data], ["my_test_dict"])
@@ -107,22 +106,20 @@ class test_dict_plotting(unittest.TestCase):
 
   def test_option_count_errors(self):
     """
-    Test that mismatched line names, types and colors report their counts and exit
+    Test that mismatched line names, types and colors raise an error that reports their counts
     """
     data = {"dens": {"time": np.array([0.0, 1.0]), "a": np.array([1.0, 2.0])}}
     ploter = plot_dictionary()
     base = "-dn dens -y a -x time --hide_plot "
     for option, message in (
-      ("-ln n1 -ln n2", "number of line names =  2"),
-      ("-lt solid -lt dashed", "number of line types =  2"),
-      ("-lc red -lc blue", "number of line colors =  2"),
+      ("-ln n1 -ln n2", "the number of line names (2) does not match"),
+      ("-lt solid -lt dashed", "the number of line types (2) does not match"),
+      ("-lc red -lc blue", "the number of line colors (2) does not match"),
     ):
       args = ploter.parse_input_string(base + option)
       plt.close("all")
-      output = io.StringIO()
-      with contextlib.redirect_stdout(output), self.assertRaises(SystemExit):
+      with self.assertRaisesRegex(OPPPYInputError, re.escape(message)):
         ploter.plot_dict(args, [data], ["case"])
-      self.assertIn(message, output.getvalue())
     plt.close("all")
 
   def test_save_data_file_name(self):

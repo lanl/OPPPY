@@ -24,9 +24,7 @@ Utilities to extract cycle tally data
 
 import datetime
 import math
-import pickle
 import platform
-import sys
 
 import numpy as np
 
@@ -36,7 +34,10 @@ else:
   # Protect against multiprocessing fork issue on Windows and Mac
   from multiprocess import Manager, Process, cpu_count
 
+from opppy.diagnostics import info_enabled, logger
+from opppy.errors import OPPPYDataError, check_version
 from opppy.output import extract_cycle_data, get_output_lines
+from opppy.pickle_utils import RULE, print_columns, print_pickle_header, read_pickle
 from opppy.progress import progress
 from opppy.version import __version__
 
@@ -57,9 +58,11 @@ def append_tally_data(cycle_data, data, sort_key_string):
   try:
     cycle_info = cycle_data.pop("cycle_info")
     cycle_value = cycle_info[sort_key_string]
-  except:
-    print("Error: No cycle info was found")
-    sys.exit(0)
+  except (KeyError, AttributeError, TypeError) as error:
+    raise OPPPYDataError(
+      "No cycle info was found: the cycle data must have a 'cycle_info' dictionary "
+      "with the sort key '%s'" % sort_key_string
+    ) from error
 
   # Check that the problem data for the cycle matches the current data
   # problem data.
@@ -70,23 +73,25 @@ def append_tally_data(cycle_data, data, sort_key_string):
       if key in problem_data:
         if isinstance(cycle_problem_data[key], (list, tuple, np.ndarray)):
           if len(problem_data[key]) != len(cycle_problem_data[key]):
-            print("Error: Problem data doesn't match")
-            print("len(previous_problem_data[", key, "] --", len(problem_data[key]))
-            print("len(cycle_problem_data[", key, "] --", len(cycle_problem_data[key]))
-            sys.exit(0)
+            raise OPPPYDataError(
+              "Problem data doesn't match: len(previous_problem_data[%s]) = %d, "
+              "len(cycle_problem_data[%s]) = %d"
+              % (key, len(problem_data[key]), key, len(cycle_problem_data[key]))
+            )
           for index, problem_value, cycle_value in zip(
             list(range(len(problem_data[key]))), problem_data[key], cycle_problem_data[key]
           ):
             if problem_value != cycle_value:
-              print("Error: Problem data doesn't match")
-              print("previous_problem_data[", key, "][", index, "] --", problem_value)
-              print("cycle_problem_data[", key, "][", index, "] --", cycle_value)
-              sys.exit(0)
+              raise OPPPYDataError(
+                "Problem data doesn't match: previous_problem_data[%s][%d] = %s, "
+                "cycle_problem_data[%s][%d] = %s"
+                % (key, index, problem_value, key, index, cycle_value)
+              )
         elif problem_data[key] != cycle_problem_data[key]:
-          print("Error: Problem data doesn't match")
-          print("previous_problem_data = ", key, "--", problem_data[key])
-          print("cycle_problem_data = ", key, "--", cycle_problem_data[key])
-          sys.exit(0)
+          raise OPPPYDataError(
+            "Problem data doesn't match: previous_problem_data[%s] = %s, "
+            "cycle_problem_data[%s] = %s" % (key, problem_data[key], key, cycle_problem_data[key])
+          )
       else:
         problem_data[key] = cycle_problem_data[key]
     data["problem_data"] = problem_data
@@ -149,89 +154,52 @@ def print_pickle_tally(args):
     This function prints all relevant data in a pickle tally file
 
     arguments:
-      args - argeparse data structure with pickle name info
-  """
-  file_list = []
-  for sublist in args.pickle_files:
-    for item in sublist:
-      file_list.append(item)
-  # load data from the pickle
-  pickle_data = []
-  pickle_names = []
-  for pickle_file_name in file_list:
-    pickle_names.append(pickle_file_name.split("/")[-1])
-    pickle_data.append(pickle.load(open(pickle_file_name, "rb")))
+      args - argeparse data structure with the list of pickle file names (pickle_files)
 
-  for data, name in zip(pickle_data, pickle_names):
-    print("######################################################")
-    print("#############    Data for ", name, "  #################")
+    raises:
+      OPPPYInputError if a pickle file does not exist
+      OPPPYDataError if a pickle file cannot be read
+  """
+  for pickle_file_name in args.pickle_files:
+    data = read_pickle(pickle_file_name)
+    print(RULE)
+    print("#############    Data for ", pickle_file_name.split("/")[-1], "  #################")
     print_tally_data(data)
 
 
 def print_tally_data(data):
   """
-  print_dictionary_data -
-    List the data available in the python dictionary
+  print_tally_data -
+    List the data available in the python tally dictionary
 
     arguments:
      data - python dictionary data to be read
   """
-  print("######################################################")
-  print("##      Built with: OPPPY " + data["version"] + "     ##")
-  print("######################################################")
-  print("#############     APPEND FILE HISTORY      ###########")
-  print("######################################################")
-  print("This tally_data has been appended in the following order:")
-  print("######################################################")
-  for file_name in data["appended_files"]:
-    print(file_name)
-  print("######################################################")
-
-  print("This tally_data has the following dictionary items:")
-  print("######################################################")
-  keys = data["problem_data"]["cycle_info_keys"]
+  print_pickle_header(data, data.get("appended_files", []), "tally_data")
+  problem_data = data.get("problem_data", {})
   print("cycle_info data:")
-  for key in sorted(keys):
-    print(
-      "  #_of_entries = ",
-      len(data[key]),
-      "\n    ",
-      "min_" + key,
-      " = ",
-      min(data[key]),
-      "\n    ",
-      "max_" + key,
-      " = ",
-      max(data[key]),
-      end="\n",
-    )
+  for key in sorted(problem_data.get("cycle_info_keys", [])):
+    values = data.get(key, [])
+    print("  #_of_entries = ", len(values))
+    if len(values) > 0:
+      print("    ", "min_" + key, " = ", min(values), "\n    ", "max_" + key, " = ", max(values))
   print("")
 
-  keys = list(data["problem_data"].keys())
   print("problem_data keys:")
-  for key in sorted(keys):
-    if type(data["problem_data"][key]) is not list:
+  for key in sorted(problem_data.keys()):
+    if type(problem_data[key]) is not list:
       print("  " + key)
   print("")
 
-  keys = list(data["problem_data"].keys())
   print("cycle_data keys:")
-  for key in sorted(keys):
-    if type(data["problem_data"][key]) is list:
-      if key in "cycle_info_keys":
+  for key in sorted(problem_data.keys()):
+    if type(problem_data[key]) is list:
+      if key == "cycle_info_keys":
         continue
       print("  dictionary - " + key)
-      stride = 2
-      count = 0
-      subkeys = data["problem_data"][key]
-      for subkey in subkeys:
-        if count % stride or count == len(subkeys) - 1:
-          print("    ", subkey)
-        else:
-          print("    ", subkey, end="")
-        count += 1
+      print_columns(problem_data[key])
   print("")
-  print("######################################################")
+  print(RULE)
 
 
 def append_tally_dictionary(data, output_files, opppy_parser, append_date=False, nthreads=0):
@@ -248,15 +216,7 @@ def append_tally_dictionary(data, output_files, opppy_parser, append_date=False,
       append_date bool to specify if the data should be appended to the file
           name for tracking purposes
   """
-  if "version" not in data or not (data["version"] == __version__):
-    print("")
-    print("Error: data dictionary does not match this version of OPPPY")
-    if "version" in data:
-      print("data dictionary was build with version", data["version"])
-    else:
-      print("This data dictionary has no version")
-    print("This version of OPPPY is ", __version__)
-    sys.exit(0)
+  check_version(data)
 
   time = ""
   if append_date:
@@ -268,8 +228,7 @@ def append_tally_dictionary(data, output_files, opppy_parser, append_date=False,
       data["appended_files"] = [file_name.split("/")[-1] + time]
   count = 0
   total = len(output_files)
-  print("")
-  print("Number of files to be read: ", total)
+  logger.info("Number of files to be read: %d", total)
   nthreads = cpu_count() if nthreads < 0 else nthreads
   if nthreads > 0:
 
@@ -285,7 +244,7 @@ def append_tally_dictionary(data, output_files, opppy_parser, append_date=False,
         thread_data.append(extract_cycle_data(cycle_string, opppy_parser))
       result_l[file_index] = thread_data
 
-    print("Number of threads used for processing: ", nthreads)
+    logger.info("Number of threads used for processing: %d", nthreads)
     for stride in range(math.ceil(float(total) / float(nthreads))):
       files = output_files[nthreads * stride : min(nthreads * (stride + 1), len(output_files))]
       with Manager() as manager:
@@ -325,9 +284,8 @@ def append_tally_dictionary(data, output_files, opppy_parser, append_date=False,
       count += 1
       progress(count, total, "of input files read")
 
-  print("")
-  print("")
-  print_tally_data(data)
+  if info_enabled():
+    print_tally_data(data)
 
 
 def build_tally_dictionary_list(file_lists, opppy_parser, nthreads=0):

@@ -44,8 +44,6 @@ class test_dict_plotting(unittest.TestCase):
     # Build initial pickle
     append_tally_dictionary(data, output_files, opppy_parser)
 
-    print(data)
-
     ploter = plot_dictionary()
 
     plot_time = 6.0
@@ -59,7 +57,6 @@ class test_dict_plotting(unittest.TestCase):
     args = ploter.parse_input_string(plot_string)
 
     # check if data is available
-    print("Is data available ", ploter.is_data_available(args, data))
 
     # generate a plot given my plotting arguments, dictionary, and data name
     ploter.plot_dict(
