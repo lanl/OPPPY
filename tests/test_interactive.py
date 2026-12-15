@@ -12,14 +12,21 @@ sys.path.append("..")
 
 import os
 import pickle
+import shutil
 
 dir_path = os.path.dirname(os.path.realpath(__file__)) + "/"
 os.chdir(dir_path)
 
 
+import argparse
 import os
 import tempfile
 import unittest
+from unittest import mock
+
+from my_test_opppy_dump_parser import my_test_opppy_dump_parser
+
+from opppy.interactive_utils import interactive_dump_parser
 
 
 class test_interactive_utils(unittest.TestCase):
@@ -517,6 +524,64 @@ class test_interactive_utils(unittest.TestCase):
       for command, line in commands.items():
         assert os.system(base + line + " -ppt new" + quiet) == 0, (source, command)
         assert os.system(base + line + quiet) != 0, (source, command)
+
+  def test_dump_commands_run_parse_hooks_for_case_files(self):
+    # A case file lists dump files. Every command that reads one must run the hooks too.
+    tmp_dir = tempfile.TemporaryDirectory()
+    case_file = tmp_dir.name + "/dumps.case"
+    names = ["example_dump.txt", "example_dump2.txt", "example_dump3.txt"]
+    for name in names:
+      shutil.copy(dir_path + name, tmp_dir.name)
+    with open(case_file, "w") as case:
+      case.write("\n".join(names) + "\n")
+    key = "post_parse_test_new"
+    base = "python my_interactive_parser.py dump "
+    commands = {
+      "1d": "1d -cf " + case_file + " -dn " + names[0] + " -x cell_id -y " + key + " -hp",
+      "point": "point -cf " + case_file + " -dk x -p 5 -s time -d " + key,
+      "line": "line -cf " + case_file + " -dk x -p0 1 -p1 5 -s time -d " + key,
+      "contour": "contour -cf " + case_file + " -dk x y -s time -d " + key + " -np 5 -ls",
+    }
+    quiet = " > /dev/null 2>&1"
+    for command, line in commands.items():
+      assert os.system(base + line + " -ppt new" + quiet) == 0, command
+      assert os.system(base + line + quiet) != 0, command
+    # the pickle command post parses the dumps from a case file
+    pickle_name = tmp_dir.name + "/case.p"
+    assert os.system(base + "pickle -pf " + pickle_name + " -cf " + case_file + " -ppt abc") == 0
+    with open(pickle_name, "rb") as pickle_file:
+      pickled = pickle.load(pickle_file)
+    for name in names:
+      assert ("post_parse_test_abc" in pickled[name]) == ("temperature" in pickled[name])
+    assert "post_parse_test_abc" in pickled[names[0]]
+
+  def test_series_point_passes_the_interpolation_method_for_every_source(self):
+    # a pickle used to be extracted with the default method whatever -im said
+    tmp_dir = tempfile.TemporaryDirectory()
+    pickle_name = tmp_dir.name + "/dumps.p"
+    base = "python my_interactive_parser.py dump "
+    assert (
+      os.system(base + "pickle -pf " + pickle_name + " -df " + dir_path + "example_dump*.txt") == 0
+    )
+    parser = interactive_dump_parser(my_test_opppy_dump_parser(), argparse.ArgumentParser())
+    args = argparse.Namespace(
+      dump_files=None,
+      pickle_files=[pickle_name],
+      case_files=None,
+      key_words=None,
+      series_key="time",
+      data_key="temperature",
+      dimension_keys=["x"],
+      point=[5],
+      interpolation_method="linear",
+      pre_parser_test=None,
+    )
+    with (
+      mock.patch("opppy.interactive_utils.extract_series_point", return_value=({}, {})) as extract,
+      mock.patch.object(parser.ploter_1d, "plot_1d"),
+    ):
+      parser.plot_series_point(args)
+    assert extract.call_args.args[-1] == "linear"
 
   def test_pickle_tally(self):
     tmp_dir = tempfile.TemporaryDirectory()

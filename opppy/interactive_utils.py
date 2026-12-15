@@ -1248,7 +1248,12 @@ class interactive_dump_parser:
           dictionary_list.append(dictionary[key])
         self.post_parse_dumps(args, dictionary_list)
         tracer_x, tracer_y = extract_series_point(
-          dictionary_list, args.series_key, args.data_key, args.dimension_keys, args.point
+          dictionary_list,
+          args.series_key,
+          args.data_key,
+          args.dimension_keys,
+          args.point,
+          args.interpolation_method,
         )
         series_dictionary = {}
         series_dictionary.update(tracer_x)
