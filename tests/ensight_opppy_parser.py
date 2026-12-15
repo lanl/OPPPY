@@ -6,17 +6,17 @@
 # note   Copyright (C) 2019, Los Alamos National Security, LLC.
 #        All rights reserved.
 # -----------------------------------------------------------------------------#
-import sys
 import os
+import sys
 
 sys.path.append('..')
 
+import argparse
+
 import numpy as np
 
-import argparse
 from opppy.interactive_utils import interactive_dump_parser
 from opppy.plotting_help import str_vector_to_int_vector
-
 
 '''
 OPPPY ensight dump parsing class
@@ -168,7 +168,7 @@ class ensight_opppy_dump_parser():
         ave_x.append(sum([coord_x[coord_id-1] for coord_id in coords])/len(coords))
         ave_y.append(sum([coord_y[coord_id-1] for coord_id in coords])/len(coords))
         ave_z.append(sum([coord_z[coord_id-1] for coord_id in coords])/len(coords))
-     
+
       # build up the data dictionary
       dumpname_prefix = os.path.split(self.case_filename)[-1].split('.')[0]
       for filenumber, time in zip(range(filename_start_number, number_of_steps, filename_increment), times):

@@ -9,28 +9,33 @@
 Dictionary Plotting class
 
 .. autosummary::
-  
+
   plot_1d_dump_dictionary
   plot_2d_dump_dictionary
   plot_3d_dump_dictionary
 '''
 
-import matplotlib.pyplot as plt
-from matplotlib.colors import LogNorm, SymLogNorm
-from matplotlib.collections import PatchCollection
-from matplotlib.patches import Polygon
-from matplotlib.animation import FuncAnimation
-from matplotlib.animation import ArtistAnimation
-import sys
-import numpy as np
-import re
-import warnings
 import argparse
+import re
 import shlex
+import sys
+import warnings
 from collections import namedtuple
 
-from opppy.plotting_help import add_plot_options, add_2d_plot_options, get_value_location, strip_pickle_extension
-from opppy.dump_utils import data2gridbox, data2grid, data2grid3Dslice
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.animation import ArtistAnimation, FuncAnimation
+from matplotlib.collections import PatchCollection
+from matplotlib.colors import LogNorm, SymLogNorm
+from matplotlib.patches import Polygon
+
+from opppy.dump_utils import data2grid, data2grid3Dslice, data2gridbox
+from opppy.plotting_help import (
+    add_2d_plot_options,
+    add_plot_options,
+    get_value_location,
+    strip_pickle_extension,
+)
 
 series_pair = namedtuple("pair", ['index', 'grid'])
 
@@ -65,9 +70,9 @@ class plot_1d_dump_dictionary():
     def is_data_available(self, args, dictionary):
         '''
         Check the dictionary for valid plotting data
-    
+
         arguments:
-            args parsed dictionary plotting arguments 
+            args parsed dictionary plotting arguments
             dictonary the dictonary to search for the x and y data value names
         '''
         try:
@@ -80,22 +85,22 @@ class plot_1d_dump_dictionary():
             return True
         except:
             return False
- 
+
     def setup_parser(self, parser):
         '''
         setup the minimum parsing information need to plot a dictionary
-        
+
         Input arguments:
             parser from argparse
         '''
         parser.add_argument('-x','--x_data', dest='x_value_name', help='dictionary data to be plotted on the x axes.', required=True)
         parser.add_argument('-y','--y_data', dest='y_value_names', help='dictionary data to be plotted on the y axes.', required=True, action='append')
-        add_plot_options(parser);
-    
+        add_plot_options(parser)
+
     def plot_1d(self, args, dictionaries, data_names):
         '''
         argument 1d dump dictionary plotter.
-    
+
         arguments:
             args parsed dictionary plotting arguments
             dictionaries a list of dictionaries to be plotted
@@ -107,7 +112,7 @@ class plot_1d_dump_dictionary():
         if len(dictionaries) is not len(data_names):
             print("Error: len of dictionaries do not match length of associated data names")
             sys.exit(0)
-    
+
         if len(args.scale_x) != len(dictionaries):
             if len(args.scale_x) == 0:
                 args.scale_x = [1.0]*len(dictionaries)
@@ -145,7 +150,7 @@ class plot_1d_dump_dictionary():
                 elif args.last_point_only:
                     last_y.append(data[yname][-1]*scale_y)
                     last_x.append(data[xname][-1]*scale_x)
-    
+
                 if(args.data_file_name is not None):
                     if(args.x_label is not None):
                         header_xlabel = args.x_label
@@ -155,13 +160,13 @@ class plot_1d_dump_dictionary():
                         header_ylabel = args.y_label
                     else:
                         header_ylabel = yname
-        
-    
+
+
                     print('# ', header_xlabel, header_ylabel, time_str, file=outputfile)
                     for x_value, y_value in zip(x, y):
                         outstring = "%.9e"%(x_value)+" %.9e"%(y_value)+"\n"
                         outputfile.write(outstring)
-                data_name = ''                    
+                data_name = ''
                 if(args.data_file_name is not None):
                     print("data saved as -- "+args.data_file_name+'_'+strip_pickle_extension(filename)+'.'+re.sub(r'[^\w]','',yname)+'.dat')
                     outputfile.close()
@@ -183,7 +188,7 @@ class plot_1d_dump_dictionary():
                         data_name = ''
                 else:
                     data_name = filename.split('/')[-1] + " " +str(yname)
-        
+
                 data_line_type = ''
                 if(args.line_types is not None):
                     if(len(args.line_types) != len(args.y_value_names)):
@@ -195,7 +200,7 @@ class plot_1d_dump_dictionary():
                     for temp_y_name, line_type in zip(args.y_value_names, args.line_types):
                         if(temp_y_name == yname):
                             data_line_type = line_type.strip(' ')
-        
+
                 data_line_color = ''
                 if(args.line_colors is not None):
                     if(len(args.line_colors) != len(data_names)):
@@ -207,12 +212,12 @@ class plot_1d_dump_dictionary():
                     for temp_filename, line_color in zip(data_names, args.line_colors):
                         if(temp_filename == filename):
                             data_line_color = line_color
-        
+
                 if(args.last_point_only):
                     if(len(x)>0):
                         last_x.append(x[-1])
                         last_y.append(y[-1])
-                
+
                 data_name += time_str
                 if(args.plot_arrival):
                     continue
@@ -224,7 +229,7 @@ class plot_1d_dump_dictionary():
                     plt.plot(x,y,label = data_name, linestyle = data_line_type)
                 else:
                     plt.plot(x,y,label = data_name)
-        
+
                 if(args.plot_max):
                     max_index = np.argmax(y)
                     color = plt.gca().lines[-1].get_color()
@@ -242,37 +247,37 @@ class plot_1d_dump_dictionary():
                             break
                         last_x = x_value
                         last_y = y_value
-        
+
                 if(args.find_max_y):
                     print(data_name, "max y value ", x[np.argmax(y)], y.max())
                 if(args.find_min_y):
                     print(data_name, "min y value ", x[np.argmin(y)], y.min())
-        
+
             if(args.last_point_only):
                 plt.plot(last_x, last_y, label = data_name)
             elif(args.plot_arrival):
                 print(last_x, last_y)
                 plt.plot(last_x, last_y, label = data_name)
-        
+
         if(args.x_label is not None):
             plt.xlabel(args.x_label)
         else:
             plt.xlabel(xname)
-        
+
         if(args.x_limits is not None):
             plt.xlim(args.x_limits)
-        
+
         if(args.y_label is not None):
             plt.ylabel(args.y_label)
         else:
             plt.ylabel(yname)
-        
+
         if(args.y_limits is not None):
             plt.ylim(args.y_limits)
-        
+
         if(args.plot_grid):
             plt.grid()
-        
+
         plt.legend(loc='best')
         if(args.log_x):
             plt.xscale("log")
@@ -284,7 +289,7 @@ class plot_1d_dump_dictionary():
         elif(not args.hide_plot):
             warnings.filterwarnings("ignore")
             plt.show()
-    
+
 class plot_2d_dump_dictionary():
     '''
     This class encapsolates a basic dictionary plotter. The important class
@@ -309,9 +314,9 @@ class plot_2d_dump_dictionary():
     def is_data_available(self, args, dictionary):
         '''
         Check the dictionary for valid plotting data
-    
+
         arguments:
-            args parsed dictionary plotting arguments 
+            args parsed dictionary plotting arguments
             dictonary the dictonary to search for the x and y data value names
         '''
         try:
@@ -326,11 +331,11 @@ class plot_2d_dump_dictionary():
                 return True
         except:
             return False
- 
+
     def setup_parser(self, parser):
         '''
         setup the minimum parsing information need to plot a dictionary
-        
+
         Input arguments:
             parser from argparse
         '''
@@ -343,12 +348,12 @@ class plot_2d_dump_dictionary():
         group = parser.add_argument_group()
         group.add_argument('-v','--verts', dest='xy_verts_name', help='dictionary vertices for each cell.', type=str)
         group.add_argument('-sm','--show_mesh', dest='show_mesh', help='show mesh (only valid if verts are included).', nargs='?', type=bool, const=True, default=False)
-        add_2d_plot_options(parser);
+        add_2d_plot_options(parser)
 
     def plot_2d(self, args, dictionary):
         '''
         argument 2d dump dictionary plotter.
-    
+
         arguments:
             args parsed dictionary plotting arguments
             dictionaries a list of dictionaries to be plotted
@@ -378,8 +383,8 @@ class plot_2d_dump_dictionary():
                 header_ylabel = args.y_label
             else:
                 header_ylabel = yname
-        
-    
+
+
             print('# ', header_xlabel, header_ylabel, header_datalabel, file=outputfile)
             for x_value, y_value, data_value in zip(x, y, data):
                 outstring = "%.9e"%(x_value)+" %.9e"%(y_value)+" %.9e"%(data_value)+"\n"
@@ -483,17 +488,17 @@ class plot_2d_dump_dictionary():
                         args.num_grid, args.interp_method)
             else:
                 if(dictionary[data_name].ndim == 2 and
-                   dictionary[data_name].shape[1] == dictionary[xname].shape[0] and 
+                   dictionary[data_name].shape[1] == dictionary[xname].shape[0] and
                    dictionary[data_name].shape[0] == dictionary[yname].shape[0]):
                     griddata = dictionary
                 else:
                     griddata = data2grid(dictionary, xname, yname, data_name, args.num_grid,
                             args.interp_method)
 
-          
+
             if args.log_scale:
                 plt.imshow(griddata[data_name]*args.scale_value, norm=LogNorm(vmin,vmax) if vmin>0 else
-                                    SymLogNorm(linthresh=1.e-3,linscale=1.0,vmin=vmin,vmax=vmax), 
+                                    SymLogNorm(linthresh=1.e-3,linscale=1.0,vmin=vmin,vmax=vmax),
                            extent=(griddata[xname].min()*args.scale_x,griddata[xname].max()*args.scale_x,griddata[yname].min()*args.scale_y,griddata[yname].max()*args.scale_y), origin='lower', cmap='jet')
             else:
                 plt.imshow(griddata[data_name]*args.scale_value, vmin=vmin, vmax=vmax, extent=(griddata[xname].min()*args.scale_x,griddata[xname].max()*args.scale_x,griddata[yname].min()*args.scale_y,griddata[yname].max()*args.scale_y), origin='lower', cmap='jet')
@@ -504,7 +509,7 @@ class plot_2d_dump_dictionary():
             print(data_name, "max value ", *get_value_location(data, [x, y]), data.max())
         if(args.find_min_value):
             print(data_name, "min value ", *get_value_location(data, [x, y], np.argmin), data.min())
-        
+
         if args.plot_title is not None:
             plt.title(bytes(args.plot_title, "utf-8").decode("unicode_escape"))
         else:
@@ -514,23 +519,23 @@ class plot_2d_dump_dictionary():
             plt.xlabel(bytes(args.x_label, "utf-8").decode("unicode_escape"))
         else:
             plt.xlabel(xname)
-        
+
         if(args.y_label is not None):
             plt.ylabel(bytes(args.y_label, "utf-8").decode("unicode_escape"))
         else:
             plt.ylabel(yname)
-        
+
         if(args.plot_grid):
             plt.grid()
-        
+
         if(args.figure_name is not None):
             plt.savefig(args.figure_name, bbox_inches='tight', dpi=args.figure_resolution)
             print("Plot save as -- "+args.figure_name)
         elif(not args.hide_plot):
             warnings.filterwarnings("ignore")
             plt.show()
-    
-    
+
+
 class plot_3d_dump_dictionary():
     '''
     This class encapsolates a basic dictionary plotter. The important class
@@ -555,9 +560,9 @@ class plot_3d_dump_dictionary():
     def is_data_available(self, args, dictionary):
         '''
         Check the dictionary for valid plotting data
-    
+
         arguments:
-            args parsed dictionary plotting arguments 
+            args parsed dictionary plotting arguments
             dictonary the dictonary to search for the x and y data value names
         '''
         try:
@@ -574,11 +579,11 @@ class plot_3d_dump_dictionary():
                 return True
         except:
             return False
- 
+
     def setup_parser(self, parser):
         '''
         setup the minimum parsing information need to plot a dictionary
-        
+
         Input arguments:
             parser from argparse
         '''
@@ -589,12 +594,12 @@ class plot_3d_dump_dictionary():
         parser.add_argument('-sz','--scale_z', dest='scale_z', help='Scale the z axis data', type=float, default=1.0)
         parser.add_argument('-zs','--z_slice', dest='z_slice', help='Slice location along the z axes', type=float, required=True)
         parser.add_argument('-zlab','--zlab', dest='z_label', help='z axes label')
-        add_2d_plot_options(parser);
+        add_2d_plot_options(parser)
 
     def plot_3d_slice(self, args, dictionary):
         '''
         argument 2d dump dictionary plotter.
-    
+
         arguments:
             args parsed dictionary plotting arguments
             dictionaries a list of dictionaries to be plotted
@@ -630,7 +635,7 @@ class plot_3d_dump_dictionary():
                 header_zlabel = args.z_label
             else:
                 header_zlabel = zname
-        
+
             print('# ', header_xlabel, header_ylabel, header_zlabel, header_datalabel, file=outputfile)
             for x_value, y_value, z_value, data_value in zip(x, y, z, data):
                 outstring = "%.9e"%(x_value)+" %.9e"%(y_value)+" %.9e"%(z_value)+" %.9e"%(data_value)+"\n"
@@ -638,27 +643,27 @@ class plot_3d_dump_dictionary():
         if(args.data_file_name is not None):
             print("data saved as -- "+args.data_file_name+'_'+re.sub(r'[^\w]','',data_name)+'.dat')
             outputfile.close()
-        
+
         griddata = data2grid3Dslice(dictionary, xname, yname, zname, data_name, args.z_slice/args.scale_z,
                 args.num_grid, args.interp_method)
 
         if(args.data_bounds):
             vmin = args.data_bounds[0]
             vmax = args.data_bounds[1]
-        
+
         if args.log_scale:
             plt.imshow(griddata[data_name]*args.scale_value, norm=LogNorm(vmin,vmax) if vmin>0 else
-                                    SymLogNorm(linthresh=1.e-3,linscale=1.0,vmin=vmin,vmax=vmax), 
+                                    SymLogNorm(linthresh=1.e-3,linscale=1.0,vmin=vmin,vmax=vmax),
                        extent=(griddata[xname].min()*args.scale_x,griddata[xname].max()*args.scale_x,griddata[yname].min()*args.scale_y,griddata[yname].max()*args.scale_y), origin='lower', cmap='jet')
         else:
             plt.imshow(griddata[data_name]*args.scale_value, vmin=vmin,vmax=vmax, extent=(griddata[xname].min()*args.scale_x,griddata[xname].max()*args.scale_x,griddata[yname].min()*args.scale_y,griddata[yname].max()*args.scale_y), origin='lower', cmap='jet')
         plt.colorbar()
-        
+
         if(args.find_max_value):
             print(data_name, "max value ", *get_value_location(data, [x, y, z]), data.max())
         if(args.find_min_value):
             print(data_name, "min value ", *get_value_location(data, [x, y, z], np.argmin), data.min())
-        
+
         if args.plot_title is not None:
             plt.title(args.plot_title)
         else:
@@ -668,15 +673,15 @@ class plot_3d_dump_dictionary():
             plt.xlabel(args.x_label)
         else:
             plt.xlabel(xname)
-        
+
         if(args.y_label is not None):
             plt.ylabel(args.y_label)
         else:
             plt.ylabel(yname)
-        
+
         if(args.plot_grid):
             plt.grid()
-        
+
         if(args.figure_name is not None):
             plt.savefig(args.figure_name, dpi=args.figure_resolution)
             print("Plot save as -- "+args.figure_name)
@@ -712,9 +717,9 @@ class plot_line_series_dictionary():
     def is_data_available(self, args, dictionary):
         '''
         Check the dictionary for valid plotting data
-    
+
         arguments:
-            args parsed dictionary plotting arguments 
+            args parsed dictionary plotting arguments
             dictonary the dictonary to search for the x and y data value names
         '''
         try:
@@ -727,22 +732,22 @@ class plot_line_series_dictionary():
             return True
         except:
             return False
- 
+
     def setup_parser(self, parser):
         '''
         setup the minimum parsing information need to plot a dictionary
-        
+
         Input arguments:
             parser from argparse
         '''
         parser.add_argument('-x','--x_data', dest='x_value_name', help='dictionary data to be plotted on the x axes.', required=True)
         parser.add_argument('-y','--y_data', dest='y_value_name', help='dictionary data to be plotted on the y axes.', required=True)
-        add_plot_options(parser);
-    
+        add_plot_options(parser)
+
     def plot_1d_series(self,args, series_pairs,  data_names):
         '''
-        Initial lines 
-        
+        Initial lines
+
         arguments:
             args parsed dictionary plotting arguments
             series_pair a list of 1D series pairs(index, grid)
@@ -751,8 +756,8 @@ class plot_line_series_dictionary():
         fig = plt.figure()
         def init_lines():
             '''
-            Initial lines 
-        
+            Initial lines
+
             arguments:
                 args parsed dictionary plotting arguments
                 dictionaries a list of 1D series dictionary data to be plotted
@@ -809,8 +814,8 @@ class plot_line_series_dictionary():
                             header_ylabel = args.y_label
                         else:
                             header_ylabel = yname
-            
-        
+
+
                         print('# ', index_key, header_xlabel, header_ylabel, file=outputfile)
                         for x_value, y_value in zip(x, y):
                             outstring = "%.9e"%(np.asarray(index_value).item())+" %.9e"%(x_value)+" %.9e"%(y_value)+"\n"
@@ -829,7 +834,7 @@ class plot_line_series_dictionary():
             lines = []
             # initialize lines data
             for filename in data_names:
-                data_name = ''                    
+                data_name = ''
                 line, = axes.plot([],[])
                 if(args.line_names is not None):
                     if(len(args.line_names) != len(data_names)):
@@ -843,7 +848,7 @@ class plot_line_series_dictionary():
                                 data_name = filename.split('/')[-1] + " - " + line_name
                 else:
                     data_name = filename.split('/')[-1] + " " +str(yname)
-                
+
                 data_line_type = ''
                 if(args.line_types is not None):
                     if(len(args.line_types) != len(data_names)):
@@ -855,7 +860,7 @@ class plot_line_series_dictionary():
                     for temp_filename, line_type in zip(data_names, args.line_types):
                         if(temp_filename == filename):
                             data_line_type = line_type.strip(' ')
-                
+
                 data_line_color = ''
                 if(args.line_colors is not None):
                     if(len(args.line_colors) != len(data_names)):
@@ -867,7 +872,7 @@ class plot_line_series_dictionary():
                     for temp_filename, line_color in zip(data_names, args.line_colors):
                         if(temp_filename == filename):
                             data_line_color = line_color
-                
+
                 if(data_line_color != '' and data_line_type != ''):
                     line, = axes.plot([],[],label = data_name, linestyle = data_line_type, color = data_line_color)
                 elif(data_line_color != '' ):
@@ -876,34 +881,34 @@ class plot_line_series_dictionary():
                     line, = axes.plot([],[],label = data_name, linestyle = data_line_type)
                 else:
                     line, = axes.plot([],[],label = data_name)
-                
+
                 lines.append(line)
-                        
+
             if(args.x_label is not None):
                 plt.xlabel(args.x_label)
             else:
                 plt.xlabel(xname)
-            
+
             if(args.x_limits is not None):
                 plt.xlim(args.x_limits)
-            
+
             if(args.y_label is not None):
                 plt.ylabel(args.y_label)
             else:
                 plt.ylabel(yname)
-            
+
             if(args.y_limits is not None):
                 plt.ylim(args.y_limits)
-            
+
             if(args.plot_grid):
                 plt.grid()
-            
+
             plt.legend(loc='best')
             if(args.log_x):
                 plt.xscale("log")
             if(args.log_y):
                 plt.yscale("log")
-             
+
             return lines
 
         lines = init_lines()
@@ -951,9 +956,9 @@ class plot_2d_series_dictionary():
     def is_data_available(self, args, dictionary):
         '''
         Check the dictionary for valid plotting data
-    
+
         arguments:
-            args parsed dictionary plotting arguments 
+            args parsed dictionary plotting arguments
             dictonary the dictonary to search for the x and y data value names
         '''
         try:
@@ -970,11 +975,11 @@ class plot_2d_series_dictionary():
                 return True
         except:
             return False
- 
+
     def setup_parser(self, parser):
         '''
         setup the minimum parsing information need to plot a dictionary
-        
+
         Input arguments:
             parser from argparse
         '''
@@ -984,12 +989,12 @@ class plot_2d_series_dictionary():
         group = parser.add_argument_group()
         group.add_argument('-v','--verts', dest='xy_verts_name', help='dictionary vertices for each cell.', type=str)
         group.add_argument('-sm','--show_mesh', dest='show_mesh', help='show mesh (only valid if verts are included).', nargs='?', type=bool, const=True, default=False)
-        add_2d_plot_options(parser);
-    
+        add_2d_plot_options(parser)
+
     def plot_2d_series(self,args, series_pair):
         '''
-        Initial lines 
-        
+        Initial lines
+
         arguments:
             args parsed dictionary plotting arguments
             series_pair a 2d series pairs(index, grid)
@@ -998,8 +1003,8 @@ class plot_2d_series_dictionary():
         fig = plt.figure()
         def init_contour():
             '''
-            Initial lines 
-        
+            Initial lines
+
             arguments:
                 args parsed dictionary plotting arguments
                 dictionaries a list of 1D series dictionary data to be plotted
@@ -1045,8 +1050,8 @@ class plot_2d_series_dictionary():
                         header_ylabel = args.y_label
                     else:
                         header_ylabel = yname
-            
-        
+
+
                     print('# ', index_key, header_xlabel, header_ylabel, dname, file=outputfile)
                     for x_value, y_value, v_value in zip(x.ravel(), y.ravel(), v.ravel()):
                         outstring = "%.9e"%(np.asarray(index_value).item())+" %.9e"%(x_value)+" %.9e"%(y_value)+" %.9e"%(v_value)+"\n"
@@ -1062,26 +1067,26 @@ class plot_2d_series_dictionary():
 
             # initialize the figure and axes
             plt.axes(xlim=(xmin,xmax), ylim=(ymin,ymax))
-                        
+
             if(args.x_label is not None):
                 plt.xlabel(args.x_label)
             else:
                 plt.xlabel(xname)
-            
+
             if(args.x_limits is not None):
                 plt.xlim(args.x_limits)
-            
+
             if(args.y_label is not None):
                 plt.ylabel(args.y_label)
             else:
                 plt.ylabel(yname)
-            
+
             if(args.y_limits is not None):
                 plt.ylim(args.y_limits)
-            
+
             if(args.plot_grid):
                 plt.grid()
-            
+
             if(args.data_bounds):
                 vmin = args.data_bounds[0]
                 vmax = args.data_bounds[1]
@@ -1093,7 +1098,7 @@ class plot_2d_series_dictionary():
             else:
                 imshow = plt.imshow(series_pair.grid[0][dname]*args.scale_value, extent=(xmin,xmax,ymin,ymax), vmin=vmin, vmax=vmax, origin='lower', animated=True, cmap='jet')
             plt.colorbar()
-            
+
             return imshow, xmin, xmax, ymin, ymax, vmin, vmax
 
         imshow, xmin, xmax, ymin, ymax, vmin, vmax = init_contour()
@@ -1113,4 +1118,4 @@ class plot_2d_series_dictionary():
             print("Plot save as -- "+args.figure_name)
         elif(not args.hide_plot):
             warnings.filterwarnings("ignore")
-            plt.show()           
+            plt.show()

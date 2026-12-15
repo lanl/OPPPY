@@ -15,5 +15,30 @@ dependencies = [
 "h5py",
 ]
 
+[project.optional-dependencies]
+# tools used to check the code style (see the Code style section of the README)
+style = [
+"ruff==0.17.7",
+"pre-commit",
+]
+
 [tool.setuptools]
 packages=['opppy']
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+# pycodestyle errors and warnings, pyflakes and import sorting
+select = ["E", "F", "W", "I"]
+ignore = [
+    # The formatter wraps what it can; long strings and comments are left as is.
+    "E501",
+    # Bare except clauses still need to be replaced with specific exceptions.
+    "E722",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# the tests and example parsers add the source tree to sys.path before importing opppy
+"tests/*" = ["E402"]

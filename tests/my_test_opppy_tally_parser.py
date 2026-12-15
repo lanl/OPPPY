@@ -1,10 +1,12 @@
 # a simple example opppy tally parser
 import sys
+
 from numpy import array
 
 sys.path.append('..')
 
 from opppy.plotting_help import str_vector_to_float_vector
+
 
 class my_test_opppy_tally_parser():
     '''
@@ -32,7 +34,7 @@ class my_test_opppy_tally_parser():
     def parse_cycle_string(self,cycle_string):
       cycle_data_keys = ['bins','odd_counts','even_counts']
       cycle_info_keys = ['time', 'cycle']
-      # return dictionary of dictionaries 
+      # return dictionary of dictionaries
       data_dict = {}
       problem_data_dict = {}
       problem_data_dict['cycle_info_keys'] = cycle_info_keys
@@ -59,8 +61,8 @@ class my_test_opppy_tally_parser():
                     if key == 'bins':
                         problem_data_dict[key] = array(str_vector_to_float_vector(line.strip('\n').split(' ')[1:]))
                         problem_data_dict['number_of_bins'] = len(problem_data_dict[key])
-       
-    
+
+
       # append the sub-dictionaries
       data_dict['problem_data'] = problem_data_dict
       data_dict['cycle_info'] = cycle_info

@@ -1,5 +1,6 @@
 # a simple example opppy hdf parser
 import sys
+
 import h5py
 
 sys.path.append('..')
@@ -30,5 +31,5 @@ class my_test_opppy_hdf_parser():
         hdf_file.close()
 
         return data
-        
+
 

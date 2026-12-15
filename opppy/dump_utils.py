@@ -25,19 +25,22 @@
   extract_series_2d_slice
 '''
 
-from numpy import array, linspace, mgrid, sqrt
-import sys
-import pickle
 import math
+import pickle
 import platform
-if "linux" in platform.system().lower(): 
-    from multiprocessing import Process, Manager, cpu_count
+import sys
+
+from numpy import array, linspace, mgrid, sqrt
+
+if "linux" in platform.system().lower():
+    from multiprocessing import Manager, Process, cpu_count
 else:
     # Protect against multiprocessing fork issue on Windows and Mac
-    from multiprocess import Process, Manager, cpu_count
+    from multiprocess import Manager, Process, cpu_count
 
 from opppy.progress import progress
 from opppy.version import __version__
+
 
 def point_value_1d(data, x_key, value_key, x_value, method='nearest'):
     '''
@@ -77,7 +80,7 @@ def point_value_2d(data, x_key, y_key, value_key, x_value, y_value, method='near
       x_value - x location to interpolate at
       y_value - y location to interpolate at
       method - Method for interpolation
-    
+
     '''
 
     from scipy.interpolate import griddata
@@ -132,7 +135,7 @@ def data2grid(data, x_key, y_key, value_key, npts=500, method='nearest'):
      x_key  - string to access x data
      y_key  - string to access y data
      value_key  - string to access data values
-     npts   - Number of points in both x & y to interpolate with 
+     npts   - Number of points in both x & y to interpolate with
      method - Method for interpolation
 
     '''
@@ -158,7 +161,7 @@ def data2gridbox(data, x_key, y_key, value_key, xmin, ymin, xmax, ymax,npts=500,
     a 2D grid for each array by interpolating in a user defined region.
 
     This is useful for plotting.
-    
+
     arguments:
       data   - 2D data dump dictionary
       x_key  - string to access x data
@@ -168,9 +171,9 @@ def data2gridbox(data, x_key, y_key, value_key, xmin, ymin, xmax, ymax,npts=500,
       ymin   - lower y bound
       xmax   - upper x bound
       ymax   - upper y bound
-      npts   - Number of points in both x & y to interpolate with 
+      npts   - Number of points in both x & y to interpolate with
       method - Method for interpolation
-    
+
     '''
     from scipy.interpolate import griddata
 
@@ -189,20 +192,20 @@ def data2gridbox(data, x_key, y_key, value_key, xmin, ymin, xmax, ymax,npts=500,
 
 
 def data2grid3Dslice(data, x_key, y_key, z_key, value_key, z_slice_value, npts=500,method='nearest'):
-    ''' 
+    '''
     This function takes a 3D data structure from a data dictionary and creates
     a 2D grid for each array by interpolating. This is useful for plotting.
-    
+
     arguments:
-      data   - 2D data dump dictionary 
+      data   - 2D data dump dictionary
       x_key  - string to access x data
       y_key  - string to access y data
       z_key  - string to access z data
       value_key  - string to access data values
       z_slice_value = float value where z data should be sliced
-      npts   - Number of points in both x & y to interpolate with 
+      npts   - Number of points in both x & y to interpolate with
       method - Method for interpolation
-    
+
     '''
     from scipy.interpolate import griddata
     X = data[x_key]
@@ -341,7 +344,7 @@ def extract_series_point(data_list,series_key,value_key,dim_keys,point_values,me
                 Y.append(data[value_key][0])
             else:
                 Y.append(point_value_3d(data, dim_keys[0], dim_keys[1], dim_keys[2], value_key, point_values[0], point_values[1], point_values[2], method)[0])
-    
+
     t = {}
     t[series_key] = array(T)
     grid = {}
@@ -360,7 +363,7 @@ def extract_series_line(data_list,series_key,value_key,dim_keys,point0_values,po
         value_key - the key for the value data
         dim_keys - list of keys to extract the data points for example:
             ['x'], ['x','y'], or  ['x','y','z']
-        point0_values - Starting location of the line 
+        point0_values - Starting location of the line
         point1_values - Final location of the line
         method - Method for interpolation
     '''
@@ -415,8 +418,8 @@ def extract_series_2d(data_list, series_key, value_key, dim_keys, npts=500, meth
     for data in data_list:
         T.append(data[series_key])
         if len(box) == 0:
-            if(data[value_key].ndim == 2 and 
-               data[value_key].shape[1] == data[dim_keys[0]].shape[0] and 
+            if(data[value_key].ndim == 2 and
+               data[value_key].shape[1] == data[dim_keys[0]].shape[0] and
                data[value_key].shape[0] == data[dim_keys[1]].shape[0]):
                 grid.append(data)
             else:
@@ -520,7 +523,7 @@ def append_dumps(data, dump_files, opppy_parser, key_words=None, nthreads=0):
 def print_dump_dictionary_data(data):
     '''
     List the data available in the python dictionary
-    
+
     args:
        data - python dump dictionary data to be read
     '''
@@ -573,7 +576,7 @@ def build_data_list(dump_names, opppy_dump_parser, key_words=None):
     '''
     This function generates a opppy output dictionary
     data from an output file.
-    
+
     args:
       args - Parsed input arguments
     '''
@@ -599,7 +602,7 @@ def append_case(data, case_file, opppy_parser, key_words=None, dump_names=None):
         case_file case file to extract data from
         opppy_parser a user defined OPPPY parser for the output files
         append_date bool to specify if the data should be appended to the file
-            name for tracking purposes 
+            name for tracking purposes
     '''
     # append new dictionary data to the pickle file
     data = opppy_parser.append_case_dictionary(data,case_file,key_words,dump_names)
@@ -612,7 +615,7 @@ def build_case_data_list(case_file, dump_names, opppy_dump_parser, key_words=Non
     '''
     This function generates a opppy dump dictionary
     data from a case file.
-    
+
     args:
       args - Parsed input arguments
     '''

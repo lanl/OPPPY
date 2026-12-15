@@ -6,7 +6,7 @@
 #        All rights reserved.
 # -----------------------------------------------------------------------------#
 '''
-Utilities to extract cycle tally data 
+Utilities to extract cycle tally data
 
 .. autosummary::
 
@@ -22,37 +22,40 @@ Utilities to extract cycle tally data
 #  The main code for generating an output pickle file
 #----------------------------------------------------------#
 
-import sys
-import math
 import datetime
-import platform
-import numpy as np
+import math
 import pickle
-if "linux" in platform.system().lower(): 
-    from multiprocessing import Process, Manager, cpu_count
+import platform
+import sys
+
+import numpy as np
+
+if "linux" in platform.system().lower():
+    from multiprocessing import Manager, Process, cpu_count
 else:
     # Protect against multiprocessing fork issue on Windows and Mac
-    from multiprocess import Process, Manager, cpu_count
+    from multiprocess import Manager, Process, cpu_count
 
-from opppy.version import __version__
+from opppy.output import extract_cycle_data, get_output_lines
 from opppy.progress import progress
-from opppy.output import get_output_lines, extract_cycle_data
+from opppy.version import __version__
+
 
 def append_tally_data(cycle_data, data, sort_key_string):
     '''
     This function appends a dictionary of tally cycle data to an
     existing dictionary
-    
+
     arguments:
       tally_cycle_data - python dictionary of tally data
-      data - python dictionary of data 
+      data - python dictionary of data
       sort_key_string - string used to access the sorting data in the 'cycle_info' dictionary
-    
+
     Output:
       data - python dictionary of appended data
     '''
     try:
-        cycle_info = cycle_data.pop('cycle_info') 
+        cycle_info = cycle_data.pop('cycle_info')
         cycle_value = cycle_info[sort_key_string]
     except:
         print("Error: No cycle info was found")
@@ -101,7 +104,7 @@ def append_tally_data(cycle_data, data, sort_key_string):
 
 def append_tally_cycle_data(tally_data, cycle_data, cycle_info, sort_key_string):
     '''
-    Append tally cycle data into the tally_data 
+    Append tally cycle data into the tally_data
 
     arguments:
     tally_data - a Python dictionary of tally_data
@@ -113,7 +116,7 @@ def append_tally_cycle_data(tally_data, cycle_data, cycle_info, sort_key_string)
     # get the current cycle time
     time = cycle_info[sort_key_string]
     # get the list of cycle times in the tally_data
-    times = tally_data[sort_key_string] 
+    times = tally_data[sort_key_string]
     number_of_time_steps = len(times)
     reversed_time = reversed(times)
     for index, data_time in zip(list(range(number_of_time_steps,0,-1)),reversed_time):
@@ -141,9 +144,9 @@ def append_tally_cycle_data(tally_data, cycle_data, cycle_info, sort_key_string)
 
 def print_pickle_tally(args):
     '''
-    print_pickle_tally - 
+    print_pickle_tally -
       This function prints all relevant data in a pickle tally file
-    
+
       arguments:
         args - argeparse data structure with pickle name info
     '''
@@ -166,9 +169,9 @@ def print_pickle_tally(args):
 
 def print_tally_data(data):
     '''
-    print_dictionary_data - 
+    print_dictionary_data -
       List the data available in the python dictionary
-    
+
       arguments:
        data - python dictionary data to be read
     '''
@@ -194,7 +197,7 @@ def print_tally_data(data):
     keys = list(data['problem_data'].keys())
     print("problem_data keys:")
     for key in sorted(keys):
-        if not type(data['problem_data'][key]) is list:
+        if type(data['problem_data'][key]) is not list:
             print("  "+key)
     print('')
 
@@ -229,9 +232,9 @@ def append_tally_dictionary(data, output_files, opppy_parser, append_date=False,
         output_files a list of output files to parse
         opppy_parser a user defined OPPPY tally parser for the output files
         append_date bool to specify if the data should be appended to the file
-            name for tracking purposes 
+            name for tracking purposes
     '''
-    if not 'version' in data or not (data['version'] == __version__):
+    if 'version' not in data or not (data['version'] == __version__):
       print('')
       print("Error: data dictionary does not match this version of OPPPY")
       if 'version' in data:
@@ -250,7 +253,7 @@ def append_tally_dictionary(data, output_files, opppy_parser, append_date=False,
         else:
             data['appended_files'] = [file_name.split('/')[-1]+time]
     count = 0
-    total = len(output_files) 
+    total = len(output_files)
     print('')
     print("Number of files to be read: ", total)
     nthreads = cpu_count() if nthreads < 0 else nthreads
@@ -261,7 +264,7 @@ def append_tally_dictionary(data, output_files, opppy_parser, append_date=False,
           for cycle_string in thread_cycle_string_list:
               thread_data.append(extract_cycle_data(cycle_string, opppy_parser))
           result_l[file_index] = thread_data
-          
+
       print("Number of threads used for processing: ",nthreads)
       for stride in range(math.ceil(float(total)/float(nthreads))):
           files = output_files[nthreads*stride:min(nthreads*(stride+1),len(output_files))]
@@ -296,10 +299,10 @@ def append_tally_dictionary(data, output_files, opppy_parser, append_date=False,
 
 def build_tally_dictionary_list(file_lists, opppy_parser, nthreads=0):
     '''
-    append_pickle - 
+    append_pickle -
       This function generates a opppy output dictionary
       data from an output file.
-    
+
       args:
         args - Parsed input arguments
     '''
@@ -313,8 +316,8 @@ def build_tally_dictionary_list(file_lists, opppy_parser, nthreads=0):
         data['version'] = __version__
         append_tally_dictionary(data, output_files, opppy_parser, nthreads=nthreads)
         dictionary_data.append(data)
-    
-    
+
+
     return dictionary_data, dictionary_names
 
 

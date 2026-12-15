@@ -10,13 +10,16 @@ import sys
 
 sys.path.append('..')
 
-import os 
+import os
+
 dir_path = os.path.dirname(os.path.realpath(__file__))+"/"
 os.chdir(dir_path)
 
 
 import os
-import unittest, tempfile
+import tempfile
+import unittest
+
 
 class test_interactive_utils(unittest.TestCase):
     '''
@@ -73,7 +76,7 @@ class test_interactive_utils(unittest.TestCase):
         assert(os.system("python my_interactive_parser.py output plot -pf "+tmp_dir_path+"interactive.p -dn density -x time -y mat1 -sa "+tmp_dir_path+"density_mat1.png -hp")==0)
         # parse and plot the output data files
         assert(os.system("python my_interactive_parser.py output plot -of "+dir_path+"output_example*.txt -dn density -x time -y mat1 -sa "+tmp_dir_path+"density_mat1_pp.png -hp")==0)
-        # parse and plot the output data files with threads 
+        # parse and plot the output data files with threads
         assert(os.system("python my_interactive_parser.py output plot -nt -1 -of "+dir_path+"output_example*.txt -dn density -x time -y mat1 -sa "+tmp_dir_path+"density_mat1_pp.png -hp")==0)
 
     def test_pickle_dumps(self):

@@ -1,6 +1,7 @@
 # a simple example opppy parser
 import re
 
+
 class my_test_opppy_parser():
     '''
     An example OPPPY parser that can extract simple cycle string
@@ -24,7 +25,7 @@ class my_test_opppy_parser():
             print("pre_parse hook works: None")
 
     def parse_cycle_string(self,cycle_string):
-      # return dictionary of dictionaries 
+      # return dictionary of dictionaries
       data_dict = {}
       # initial internal dictionaries
       cycle_info = {}
@@ -36,7 +37,7 @@ class my_test_opppy_parser():
         if "cycle" in string:
           cycle = int(string.replace('# cycle ',''))
           cycle_info['cycle'] = cycle
-          data_dict['cycle_info'] = cycle_info 
+          data_dict['cycle_info'] = cycle_info
         if "time" in string:
           time = float(string.replace('time ',''))
           cycle_info['time'] = time
@@ -54,7 +55,7 @@ class my_test_opppy_parser():
           back_fill_data[split_string[0]] = float(split_string[1])
           data_dict["back_fill_data"] = back_fill_data
         if "density" in string:
-            density = float(string.split('=')[-1]) 
+            density = float(string.split('=')[-1])
             mat = re.split(r'[(|)]',string)[1]
             density_data[mat] = density
 
@@ -70,4 +71,4 @@ class my_test_opppy_parser():
            data['post_parser_test']=data['test_data1']
 
 
-       
+

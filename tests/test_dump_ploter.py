@@ -6,21 +6,36 @@
 # note   Copyright (C) 2019, Los Alamos National Security, LLC.
 #        All rights reserved.
 # -----------------------------------------------------------------------------#
-import sys
-import io
 import contextlib
-import numpy as np
+import io
+import sys
+
 import matplotlib.pyplot as PyPlot
+import numpy as np
 
 sys.path.append('..')
 
-import os 
+import os
+
 dir_path = os.path.dirname(os.path.realpath(__file__))+"/"
 
 import unittest
 
-from opppy.dump_utils import extract_series_2d, extract_series_2d_slice, extract_series_line, extract_series_point
-from opppy.plot_dump_dictionary import plot_1d_dump_dictionary, plot_2d_dump_dictionary, plot_2d_series_dictionary, plot_3d_dump_dictionary, plot_line_series_dictionary, series_pair
+from opppy.dump_utils import (
+    extract_series_2d,
+    extract_series_2d_slice,
+    extract_series_line,
+    extract_series_point,
+)
+from opppy.plot_dump_dictionary import (
+    plot_1d_dump_dictionary,
+    plot_2d_dump_dictionary,
+    plot_2d_series_dictionary,
+    plot_3d_dump_dictionary,
+    plot_line_series_dictionary,
+    series_pair,
+)
+
 
 class test_opppy_dump_utils(unittest.TestCase):
 
@@ -32,15 +47,15 @@ class test_opppy_dump_utils(unittest.TestCase):
 
         # initialize my test dump parser
         dump_parser = my_test_opppy_dump_parser()
-        
+
         filename = dir_path+"example_dump.txt"
         # extract all data from the example dump file
         data = dump_parser.build_data_dictionary(filename)
-        
+
         my_dumps = [data]
         names = [filename]
 
-        dump_1d_ploter = plot_1d_dump_dictionary();
+        dump_1d_ploter = plot_1d_dump_dictionary()
 
         plot_string = '-x cell_id -y temperature'
         args = dump_1d_ploter.parse_input_string(plot_string)
@@ -57,7 +72,7 @@ class test_opppy_dump_utils(unittest.TestCase):
         filename = dir_path+"example_dump3.txt"
         names.append(filename)
         my_dumps.append(dump_parser.build_data_dictionary(filename))
-        
+
         # generate a plot given my plotting arguments, dictionary, and data name
         dump_1d_ploter.plot_1d(args, my_dumps, names)
 
@@ -69,12 +84,12 @@ class test_opppy_dump_utils(unittest.TestCase):
 
         # initialize my test dump parser
         dump_parser = my_test_opppy_dump_parser()
-        
+
         filename = dir_path+"example_dump.txt"
         # extract all data from the example dump file
         data = dump_parser.build_data_dictionary(filename)
-        
-        dump_2d_ploter = plot_2d_dump_dictionary();
+
+        dump_2d_ploter = plot_2d_dump_dictionary()
 
         # using interpolate
         plot_string = '-x x -y y -d temperature'
@@ -145,12 +160,12 @@ class test_opppy_dump_utils(unittest.TestCase):
 
         # initialize my test dump parser
         dump_parser = my_test_opppy_dump_parser()
-        
+
         filename = dir_path+"example_dump.txt"
         # extract all data from the example dump file
         data = dump_parser.build_data_dictionary(filename)
-        
-        dump_3d_ploter = plot_3d_dump_dictionary();
+
+        dump_3d_ploter = plot_3d_dump_dictionary()
 
         plot_string = '-x z -y y -z x -zs 5 -d temperature -ls'
         args = dump_3d_ploter.parse_input_string(plot_string)
@@ -198,7 +213,7 @@ class test_opppy_dump_utils(unittest.TestCase):
         series_data.append(density_2x_series_data)
         series_data_names.append("2x_density")
 
-        dump_1d_ploter = plot_1d_dump_dictionary();
+        dump_1d_ploter = plot_1d_dump_dictionary()
 
         plot_string = '-x time -y density'
         args = dump_1d_ploter.parse_input_string(plot_string)
@@ -231,7 +246,7 @@ class test_opppy_dump_utils(unittest.TestCase):
         series_data = [series_pair(tracer_t, tracer_grid)]
         series_data_names = ['temperature_series']
 
-        line_series_ploter = plot_line_series_dictionary();
+        line_series_ploter = plot_line_series_dictionary()
 
         plot_string = '-x distance -y temperature -ly'
         args = line_series_ploter.parse_input_string(plot_string)
@@ -263,7 +278,7 @@ class test_opppy_dump_utils(unittest.TestCase):
         tracer_t, tracer_grid = extract_series_2d(data,'time',"temperature",['x','y'], npts=5)
         series_data = series_pair(tracer_t, tracer_grid)
 
-        contour_series_ploter = plot_2d_series_dictionary();
+        contour_series_ploter = plot_2d_series_dictionary()
 
         plot_string = '-x x -y y -d temperature -xlab test_x'
         args = contour_series_ploter.parse_input_string(plot_string)
@@ -289,6 +304,7 @@ class test_opppy_dump_utils(unittest.TestCase):
         Test that the 2D series ploter can save its data to ASCII files
         '''
         import tempfile
+
         from my_test_opppy_dump_parser import my_test_opppy_dump_parser
 
         dump_parser = my_test_opppy_dump_parser()
@@ -307,8 +323,8 @@ class test_opppy_dump_utils(unittest.TestCase):
             with open(outfile) as f:
                 lines = f.readlines()
             # one header and 4x4 values for each of the 3 series entries
-            self.assertEqual(len([l for l in lines if l.startswith('#')]), 3)
-            self.assertEqual(len([l for l in lines if not l.startswith('#')]), 3*16)
+            self.assertEqual(len([line for line in lines if line.startswith('#')]), 3)
+            self.assertEqual(len([line for line in lines if not line.startswith('#')]), 3*16)
 
     def test_2d_series_scaling(self):
         '''

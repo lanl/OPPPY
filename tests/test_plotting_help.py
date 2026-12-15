@@ -13,6 +13,7 @@ import numpy as np
 
 from opppy.plotting_help import get_plot_limits, get_value_location, strip_pickle_extension
 
+
 class test_plotting_help(unittest.TestCase):
 
   def test_single_data_set(self):

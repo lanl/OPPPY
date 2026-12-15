@@ -16,32 +16,54 @@ Interactive utilities define a set of function for command line interaction
   interactive_dump_parser
   interactive_tally_parser
 '''
+import argparse
 import io
 import pickle
 import re
 import shlex
 import sys
-import argparse
+
 import matplotlib.pyplot as plt
-from matplotlib.pyplot import (clf, close, draw, figure, legend, savefig, show,
-                               xlabel, xlim, ylabel, ylim)
+from matplotlib.pyplot import (
+    clf,
+    close,
+    draw,
+    figure,
+    legend,
+    savefig,
+    show,
+    xlabel,
+    xlim,
+    ylabel,
+    ylim,
+)
 from numpy import array
 
-from opppy.version import __version__
-from opppy.dump_utils import (append_case, append_dumps, build_case_data_list,
-                              build_data_list, extract_series_2d,
-                              extract_series_2d_slice, extract_series_line,
-                              extract_series_point, generate_dump_dictionary_list)
-from opppy.plot_dictionary import plot_dictionary
-from opppy.plot_dump_dictionary import (plot_1d_dump_dictionary,
-                                        plot_2d_dump_dictionary,
-                                        plot_3d_dump_dictionary,
-                                        plot_2d_series_dictionary,
-                                        plot_line_series_dictionary,
-                                        series_pair)
+from opppy.dump_utils import (
+    append_case,
+    append_dumps,
+    build_case_data_list,
+    build_data_list,
+    extract_series_2d,
+    extract_series_2d_slice,
+    extract_series_line,
+    extract_series_point,
+    generate_dump_dictionary_list,
+)
 from opppy.output import append_output_dictionary, build_output_dictionary_list
+from opppy.plot_dictionary import plot_dictionary
+from opppy.plot_dump_dictionary import (
+    plot_1d_dump_dictionary,
+    plot_2d_dump_dictionary,
+    plot_2d_series_dictionary,
+    plot_3d_dump_dictionary,
+    plot_line_series_dictionary,
+    series_pair,
+)
 from opppy.plotting_help import add_plot_options, get_plot_limits, logplot
 from opppy.tally import append_tally_dictionary, build_tally_dictionary_list
+from opppy.version import __version__
+
 
 def get_option_num(nmax):
     '''
@@ -67,7 +89,7 @@ def get_option_series_value(series_name, series_data):
     Interactive request for a valid series value
 
     arguments:
-        series_name - string 
+        series_name - string
         series_data - numpy.array of available series data
     '''
     while(1):
@@ -116,7 +138,7 @@ def get_key_num_vec(keys):
         return_keys.append(keys[val-1])
 
     return return_keys
- 
+
 class interactive_output_parser:
     '''
     This is an interactive output parser and plotting class. It provides three
@@ -142,10 +164,10 @@ class interactive_output_parser:
 
     def append_pickle(self, args):
         '''
-        append_pickle - 
+        append_pickle -
           This function generates/appends a opppy pickle file of dictionary
           data from an output file.
-        
+
           arguments:
             args - Parsed input arguments
         '''
@@ -156,8 +178,8 @@ class interactive_output_parser:
           print("Appending to the existing pickle file - ", args.pickle_name)
         except:
           print("Generating a new pickle file - ", args.pickle_name)
-    
-        if not 'version' in data or not (data['version'] == __version__):
+
+        if 'version' not in data or not (data['version'] == __version__):
           print('')
           print("Error: pickle file does not match this version of OPPPY")
           if 'version' in data:
@@ -177,7 +199,7 @@ class interactive_output_parser:
         if hasattr(self.opppy_parser, "post_parse"):
             self.opppy_parser.post_parse(args, data)
 
-   
+
         pickle.dump(data,open(args.pickle_name,"wb"))
         print("Output Data Saved To: ", args.pickle_name)
 
@@ -191,7 +213,7 @@ class interactive_output_parser:
         if hasattr(self.opppy_parser, "add_parser_args"):
             self.opppy_parser.add_parser_args(pickle_parser)
         pickle_parser.set_defaults(func=self.append_pickle)
- 
+
 
     def plot_dictionary_parser(self, subparser):
         '''
@@ -207,11 +229,11 @@ class interactive_output_parser:
         if hasattr(self.opppy_parser, "add_parser_args"):
             self.opppy_parser.add_parser_args(plot_parser)
         plot_parser.set_defaults(func=self.plot_dictionary)
-    
+
     def plot_dictionary(self, args):
         '''
         Command line based dictionary plotting tool.
-    
+
         arguments:
             args parsed dictionary plotting arguments
         '''
@@ -232,10 +254,10 @@ class interactive_output_parser:
             for filename in args.pickle_files:
                 pickle_data = pickle.load(open(filename,'rb'))
                 dictionaries.append(pickle_data)
-    
+
         # plot dictionaries based on input arguments
         self.dict_ploter.plot_dict(args,dictionaries,file_names)
-    
+
     def plot_output_parser(self, subparser):
         plot_output_parser = subparser.add_parser('iplot',help='Load a previously created pickle files (your_run.p) for interactive plotting or a set of output files to be parsed and plotted')
         input_type_parser = plot_output_parser.add_mutually_exclusive_group(required=True)
@@ -245,11 +267,11 @@ class interactive_output_parser:
         if hasattr(self.opppy_parser, "add_parser_args"):
             self.opppy_parser.add_parser_args(plot_output_parser)
         plot_output_parser.set_defaults(func=self.plot_output)
-    
+
     def get_plot_option(self):
         '''
         Interactive request for valid plotting options
-    
+
         '''
         while(1):
           opt = input('Additional options (-h for list and -q to quit): ')
@@ -260,19 +282,19 @@ class interactive_output_parser:
             break
           except:
             parser.print_help()
-          
+
         if args.quit:
           sys.exit(0)
-    
+
         return args
-    
+
     def get_interactive_plot_parser(self):
       '''
       return parser object that contains interactive plotting options
-    
+
       '''
-    
-      parser = argparse.ArgumentParser(description=" Output Plotting options ", 
+
+      parser = argparse.ArgumentParser(description=" Output Plotting options ",
         epilog =" Specify the desired plotting options ", usage='')
       parser.add_argument('-q','--quit', dest='quit', help='quit program', nargs='?', type=bool, const=True, default=False)
       parser.add_argument('-n','--new', dest='new', help='generate a new plot', nargs='?', type=bool, const=True, default=False)
@@ -281,19 +303,19 @@ class interactive_output_parser:
       parser.add_argument('-l','--labels', dest='legend_labels', help='specify the legend labels [line1_label, line2_label,...]', type=str, nargs='+')
       parser.add_argument('-rs','--resize', dest='plot_size', help='specify the plot size [x_size, y_size]', type=float, nargs=2)
       parser.add_argument('-nt','--nthreads', dest='nthreads', help='Number of threads to use during parsing', nargs='?', type=int, default=0)
-    
+
       add_plot_options(parser)
       return parser
-    
+
     def plot_output(self, args):
         '''
         This is an interactive plotter for a python dictionary.
         The plotting option are specified via an option string.
-        
+
         arguments:
           args - argeparse data structure with pickle name info
           option_string - a string to be passed to get_plot_options for pre-designed plots
-    
+
         '''
         dictionary_data=[]
         dictionary_names=[]
@@ -323,7 +345,7 @@ class interactive_output_parser:
           if option.new or option.background:
             close()
             plot_labels = self.get_plot_options(self.option_string)
-     
+
             xsize = 8
             ysize = 5
 
@@ -332,36 +354,36 @@ class interactive_output_parser:
             except:
                 plt.switch_backend('agg')
                 figure(figsize=(xsize,ysize))
-    
-    
+
+
             counter = 1
             labels = []
             for i in range(len(plot_labels)):
               if self.dict_ploter.is_data_available(plot_labels[i][-1],dictionary_data[0]):
                 labels.append(plot_labels[i])
                 counter = counter + 1
-            
+
             for i in range(0,len(labels),2):
               if i+1<counter-1:
                 print('%3i  %-50s  %3i %-50s' %(i+1, labels[i][0], i+2, labels[i+1][0]))
               else:
                 print('%3i  %-50s' %(i+1, labels[i][0]))
-    
+
             plot_num = get_option_num(counter)-1
             label = labels[plot_num][0]
             plot_args = labels[plot_num][-1]
-            if plot_args.y_value_names[0] == "select_key":    
+            if plot_args.y_value_names[0] == "select_key":
                 keys = list(dictionary_data[-1][plot_args.dictionary_name].keys())
                 keys.remove('cycle')
                 keys.remove('time')
-                for i, key in zip(list(range(len(keys))),keys): 
+                for i, key in zip(list(range(len(keys))),keys):
                   if (i & 1)==0:
                     print('%3i  %-50s' %(i+1, key), end=' ')
                   else:
                     print('%3i  %-50s' %(i+1, key))
                 print()
                 plot_args.y_value_names = get_key_num_vec(keys)
-    
+
           last_limits = None
 
           if len(plot_args.scale_x) != len(dictionary_data):
@@ -379,7 +401,7 @@ class interactive_output_parser:
 
           for dictionary, name, scale_x, scale_y in zip(dictionary_data, dictionary_names, plot_args.scale_x, plot_args.scale_y):
             data = dictionary[plot_args.dictionary_name]
-    
+
             plabels = []
             x = []
             y = []
@@ -392,14 +414,14 @@ class interactive_output_parser:
 
             last_limits = get_plot_limits(x[0], y, scale_x, scale_y, last_limits)
             xmin, xmax, ymin, ymax = last_limits
-    
+
             xlab = plot_args.x_label
             ylab = plot_args.y_label
             if option.x_limits is not None:
-              xmin = option.x_limits[0] 
+              xmin = option.x_limits[0]
               xmax = option.x_limits[1]
             if option.y_limits is not None:
-              ymin = option.y_limits[0] 
+              ymin = option.y_limits[0]
               ymax = option.y_limits[1]
             if option.x_label is not None:
               xlab = option.x_label
@@ -415,12 +437,12 @@ class interactive_output_parser:
               figure(figsize=(option.plot_size[0],option.plot_size[1]))
               if not option.hide_plot:
                 show(block=False)
-    
+
             for i in range(len(x)):
               logplot(option.log_x,option.log_y,x[i]*scale_x,y[i]*scale_y,label=name+" "+plabels[i])
-    
+
             if option.data_file_name is not None:
-              output_file_temp = option.data_file_name 
+              output_file_temp = option.data_file_name
               for i in range(len(x)):
                 outfile_name = output_file_temp.strip()+"_"+str(name+"_"+plabels[i]).replace(" ","_").replace('/','_').replace('#','num')
                 outfile =  open(outfile_name,'w')
@@ -429,50 +451,50 @@ class interactive_output_parser:
                   print('%15e  %15e' %(x[i][j]*scale_x, y[i][j]*scale_y), file=outfile)
                 print("Data written to - ", outfile_name)
                 outfile.close()
-      
+
             xlabel(xlab)
             ylabel(ylab)
-            
+
             legend(loc='best').draw_frame(0)
             xlim(xmin,xmax)
             ylim(ymin,ymax)
-            
+
             if not option.hide_plot:
               show(block=False)
-    
+
             draw()
-    
-    
+
+
           if option.figure_name is not None:
             savefig(option.figure_name)
-          
+
           if not option.hide_plot:
             show(block=False)
-    
+
           option = self.get_plot_option()
           if option.background:
             figure()
           else:
             clf()
-    
+
     def get_plot_options(self, label_string):
       '''
       Get pre-formated plotting options for the interactive ploter
-       
+
       Input Options:
         label_string preformated string for expected data in a
         dictionary
-    
+
       This expects a two column semicolon (;) separated text
       format string. The first column is an arbitrary string that
       will be printed by the interactive plotter as a plot the
       user can pick. The second column in a dictionary plotting
       command (more details in the examples below).
-    
+
       examples:
         "your first fancy plot name; -dn your_dictionary_key -x your_x_data_key   -xlab "time [s]"  -y your_y_data_key  -ylab "RSS [%]";
         "your second fancy plot name; -dn your_dictionary_key -x time   -xlab "time [s]"  -y select_key  -ylab "RSS [%]";
-    
+
      The dictionary plotting command has some basic requirements
      include a dictionary name (-dn) the x variable key (-x), the y
      variable key (-y), the x axis lable (-xlab), and the y axis
@@ -482,7 +504,7 @@ class interactive_output_parser:
      list of all y_data options for the designated dictionary.
       '''
       plot_labels = []
-    
+
       label_file = io.StringIO(label_string)
       raw = label_file.readlines()
       for line in raw:
@@ -493,23 +515,23 @@ class interactive_output_parser:
             labels.append(self.parse_output_plot_args(lines[1]))
             plot_labels.append(labels)
       return plot_labels
-    
+
     def parse_output_plot_args(self, input_string):
       '''
       Returns a set of parsed dictionary plotting options from an input_string
-    
+
       '''
-      parser = argparse.ArgumentParser(description=" Output Plotting options ", 
+      parser = argparse.ArgumentParser(description=" Output Plotting options ",
         epilog =" Specify the desired plotting options ", usage='')
       parser.add_argument('-dn','--dictionary_name', dest='dictionary_name', help='dictionary that the plotting data is contained in', required=True, type=str)
       parser.add_argument('-x','--x_data', dest='x_value_name', help='dictionary data to be plotted on the x axis.', required=True)
       parser.add_argument('-y','--y_data', dest='y_value_names', help='dictionary data to be plotted on the y axis.', required=True, action='append')
       if hasattr(self.opppy_parser, "add_parser_args"):
           self.opppy_parser.add_parser_args(parser)
-      add_plot_options(parser);
-    
+      add_plot_options(parser)
+
       return parser.parse_args(shlex.split(input_string))
-    
+
     def run(self,input_string = None):
         if input_string:
             args = self.parser.parse_args(shlex.split(input_string))
@@ -628,25 +650,25 @@ class interactive_dump_parser:
         if hasattr(self.dump_parser, "add_parser_args"):
           self.dump_parser.add_parser_args(pickle_parser)
         pickle_parser.set_defaults(func=self.pickle_dumps)
- 
+
     def pickle_dumps(self, args):
         '''
         This function generates/appends a opppy pickle file of dictionary
         data from an output file.
-        
+
         arguments:
           args - Parsed input arguments
         '''
         print("Pickle Dumps")
-        dumps = {} 
+        dumps = {}
         dumps['version'] = __version__
         try:
           dumps = pickle.load(open(args.pickle_name,'rb'))
           print("Appending to the existing pickle file - ", args.pickle_name)
         except:
           print("Generating a new pickle file - ", args.pickle_name)
-    
-        if not 'version' in dumps or not (dumps['version'] == __version__):
+
+        if 'version' not in dumps or not (dumps['version'] == __version__):
           print('')
           print("Error: pickle file does not match this version of OPPPY")
           if 'version' in dumps:
@@ -662,7 +684,7 @@ class interactive_dump_parser:
         else:
             append_case(dumps,args.case_file,self.dump_parser,args.key_words)
 
-    
+
         pickle.dump(dumps,open(args.pickle_name,"wb"))
         print("Dump Data Saved To: ", args.pickle_name)
 
@@ -703,7 +725,7 @@ class interactive_dump_parser:
         if args.dump_files is not None:
             for dumps in args.dump_files:
                 dictionary_list = build_data_list(dumps, self.dump_parser, args.key_words)
-                tracer_x, tracer_y = extract_series_point(dictionary_list, args.series_key, args.data_key, args.dimension_keys, args.point, args.interpolation_method) 
+                tracer_x, tracer_y = extract_series_point(dictionary_list, args.series_key, args.data_key, args.dimension_keys, args.point, args.interpolation_method)
                 series_dictionary = {}
                 series_dictionary.update(tracer_x)
                 series_dictionary.update(tracer_y)
@@ -716,7 +738,7 @@ class interactive_dump_parser:
                 dictionary_list = []
                 for key in list(dictionary.keys()):
                     dictionary_list.append(dictionary[key])
-                tracer_x, tracer_y = extract_series_point(dictionary_list, args.series_key, args.data_key, args.dimension_keys, args.point) 
+                tracer_x, tracer_y = extract_series_point(dictionary_list, args.series_key, args.data_key, args.dimension_keys, args.point)
                 series_dictionary = {}
                 series_dictionary.update(tracer_x)
                 series_dictionary.update(tracer_y)
@@ -725,7 +747,7 @@ class interactive_dump_parser:
         elif args.case_files is not None:
             for case_file in args.case_files:
                 dictionary_list = build_case_data_list(case_file, None, self.dump_parser, args.key_words)
-                tracer_x, tracer_y = extract_series_point(dictionary_list, args.series_key, args.data_key, args.dimension_keys, args.point, args.interpolation_method) 
+                tracer_x, tracer_y = extract_series_point(dictionary_list, args.series_key, args.data_key, args.dimension_keys, args.point, args.interpolation_method)
                 series_dictionary = {}
                 series_dictionary.update(tracer_x)
                 series_dictionary.update(tracer_y)
@@ -767,13 +789,13 @@ class interactive_dump_parser:
         plot_parser.set_defaults(func=self.plot_series_line)
 
     def plot_series_line(self, args):
-        
+
         series_names = []
         series_data = []
         if args.dump_files is not None:
             for dumps in args.dump_files:
                 dictionary_list = build_data_list(dumps, self.dump_parser, args.key_words)
-                tracer_t, tracer_grid = extract_series_line(dictionary_list, args.series_key, args.data_key, args.dimension_keys, args.point0, args.point1, args.number_of_points, args.interpolation_method) 
+                tracer_t, tracer_grid = extract_series_line(dictionary_list, args.series_key, args.data_key, args.dimension_keys, args.point0, args.point1, args.number_of_points, args.interpolation_method)
                 series_data.append(series_pair(tracer_t, tracer_grid))
                 series_names.append(dumps[0].split('/')[-1])
         elif args.pickle_files:
@@ -783,14 +805,14 @@ class interactive_dump_parser:
                 dictionary_list = []
                 for key in list(dictionary.keys()):
                     dictionary_list.append(dictionary[key])
-                tracer_t, tracer_grid = extract_series_line(dictionary_list, args.series_key, args.data_key, args.dimension_keys, args.point0, args.point1, args.number_of_points, args.interpolation_method) 
+                tracer_t, tracer_grid = extract_series_line(dictionary_list, args.series_key, args.data_key, args.dimension_keys, args.point0, args.point1, args.number_of_points, args.interpolation_method)
                 series_data.append(series_pair(tracer_t, tracer_grid))
 
                 series_names.append(pickle_file.split('/')[-1].split('.p')[0])
         if args.case_files is not None:
             for case_file in args.case_files:
                 dictionary_list = build_case_data_list(case_file, None, self.dump_parser, args.key_words)
-                tracer_t, tracer_grid = extract_series_line(dictionary_list, args.series_key, args.data_key, args.dimension_keys, args.point0, args.point1, args.number_of_points, args.interpolation_method) 
+                tracer_t, tracer_grid = extract_series_line(dictionary_list, args.series_key, args.data_key, args.dimension_keys, args.point0, args.point1, args.number_of_points, args.interpolation_method)
                 series_data.append(series_pair(tracer_t, tracer_grid))
                 series_names.append(case_file.split('/')[-1])
         args.x_value_name='distance'
@@ -826,7 +848,7 @@ class interactive_dump_parser:
         plot_parser.set_defaults(func=self.plot_series_contour)
 
     def plot_series_contour(self, args):
-        
+
         if args.dump_files is not None:
             dictionary_list = build_data_list(args.dump_files, self.dump_parser, args.key_words)
             tracer_t = {}
@@ -837,13 +859,13 @@ class interactive_dump_parser:
                     sys.exit(0)
                 tracer_t, tracer_grid = extract_series_2d_slice(dictionary_list, args.series_key,
                         args.data_name, args.dimension_keys, args.z_slice_location,
-                        args.number_of_points, args.interpolation_method) 
+                        args.number_of_points, args.interpolation_method)
             else:
                 if len(args.dimension_keys) != 2:
                     print('Error: z_slice_location specified is not specified so length of dimension_keys must be 2')
                 tracer_t, tracer_grid = extract_series_2d(dictionary_list, args.series_key,
                         args.data_name, args.dimension_keys, args.number_of_points,
-                        args.interpolation_method) 
+                        args.interpolation_method)
             series_data = series_pair(tracer_t, tracer_grid)
         elif args.pickle_file is not None:
             dictionary = pickle.load(open(args.pickle_file,'rb'))
@@ -859,13 +881,13 @@ class interactive_dump_parser:
                     sys.exit(0)
                 tracer_t, tracer_grid = extract_series_2d_slice(dictionary_list, args.series_key,
                         args.data_name, args.dimension_keys, args.z_slice_location,
-                        args.number_of_points, args.interpolation_method) 
+                        args.number_of_points, args.interpolation_method)
             else:
                 if len(args.dimension_keys) != 2:
                     print('Error: z_slice_location specified is not specified so length of dimension_keys must be 2')
                 tracer_t, tracer_grid = extract_series_2d(dictionary_list, args.series_key,
                         args.data_name, args.dimension_keys, args.number_of_points,
-                        args.interpolation_method) 
+                        args.interpolation_method)
             series_data = series_pair(tracer_t, tracer_grid)
         if args.case_file is not None:
             dictionary_list = build_case_data_list(args.case_file, None, self.dump_parser, args.key_words)
@@ -877,13 +899,13 @@ class interactive_dump_parser:
                     sys.exit(0)
                 tracer_t, tracer_grid = extract_series_2d_slice(dictionary_list, args.series_key,
                         args.data_name, args.dimension_keys, args.z_slice_location,
-                        args.number_of_points, args.interpolation_method) 
+                        args.number_of_points, args.interpolation_method)
             else:
                 if len(args.dimension_keys) != 2:
                     print('Error: z_slice_location specified is not specified so length of dimension_keys must be 2')
                 tracer_t, tracer_grid = extract_series_2d(dictionary_list, args.series_key,
                         args.data_name, args.dimension_keys, args.number_of_points,
-                        args.interpolation_method) 
+                        args.interpolation_method)
             series_data = series_pair(tracer_t, tracer_grid)
 
         args.x_value_name= args.dimension_keys[0]
@@ -928,10 +950,10 @@ class interactive_tally_parser:
 
     def append_pickle(self, args):
         '''
-        append_pickle - 
+        append_pickle -
           This function generates/appends a opppy pickle file of dictionary
           data from an output file.
-        
+
           arguments:
             args - Parsed input arguments
         '''
@@ -942,8 +964,8 @@ class interactive_tally_parser:
           print("Appending to the existing pickle file - ", args.pickle_name)
         except:
           print("Generating a new pickle file - ", args.pickle_name)
-    
-        if not 'version' in data or not (data['version'] == __version__):
+
+        if 'version' not in data or not (data['version'] == __version__):
           print('')
           print("Error: pickle file does not match this version of OPPPY")
           if 'version' in data:
@@ -953,7 +975,7 @@ class interactive_tally_parser:
           print("This version of OPPPY is ", __version__)
           print("Delete the old ", args.pickle_name, "file and rebuild it")
           sys.exit(0)
-    
+
         if hasattr(self.opppy_parser, "pre_parse"):
             self.opppy_parser.pre_parse(args)
 
@@ -962,7 +984,7 @@ class interactive_tally_parser:
 
         if hasattr(self.opppy_parser, "post_parse"):
             self.opppy_parser.post_parse(args, data)
-    
+
         pickle.dump(data,open(args.pickle_name,"wb"))
         print("Output Data Saved To: ", args.pickle_name)
 
@@ -976,7 +998,7 @@ class interactive_tally_parser:
         if hasattr(self.opppy_parser, "add_parser_args"):
           self.opppy_parser.add_parser_args(pickle_parser)
         pickle_parser.set_defaults(func=self.append_pickle)
- 
+
 
     def plot_tally_parser(self, subparser):
         '''
@@ -994,11 +1016,11 @@ class interactive_tally_parser:
         if hasattr(self.opppy_parser, "add_parser_args"):
           self.opppy_parser.add_parser_args(plot_parser)
         plot_parser.set_defaults(func=self.plot_tally)
-    
+
     def plot_tally(self, args):
         '''
         Command line based tally plotting tool.
-    
+
         arguments:
             args parsed dictionary plotting arguments
         '''
@@ -1007,8 +1029,8 @@ class interactive_tally_parser:
         if args.tally_files is not None:
             if hasattr(self.opppy_parser, "pre_parse"):
                 self.opppy_parser.pre_parse(args)
-            raw_dictionary_data, raw_dictionary_names = build_tally_dictionary_list(args.tally_files, 
-                                                                                    self.opppy_parser, 
+            raw_dictionary_data, raw_dictionary_names = build_tally_dictionary_list(args.tally_files,
+                                                                                    self.opppy_parser,
                                                                                     nthreads=args.nthreads)
             if hasattr(self.opppy_parser, "post_parse"):
                 for data in raw_dictionary_data:
@@ -1045,7 +1067,7 @@ class interactive_tally_parser:
                     else:
                         my_dictionary[yname] = [ tally[args.dictionary_name][yname] for tally in
                                                               dictionary['tally_cycle_data']]
-                
+
                 dictionary_data.append({args.dictionary_name: my_dictionary})
                 dictionary_names.append(name)
             else:
@@ -1054,18 +1076,18 @@ class interactive_tally_parser:
                         if(time >= args.series_value):
                             found = True
                             tally = dictionary['tally_cycle_data'][index]
-                            dictionary_data.append(tally)  
+                            dictionary_data.append(tally)
                             dictionary_names.append(name + ' ' + args.series_key + " = " + str(time))
                             break
-                        
+
                 if not found:
                     tally = dictionary['tally_cycle_data'][-1]
-                    dictionary_data.append(tally)  
+                    dictionary_data.append(tally)
                     dictionary_names.append(name + ' ' + args.series_key + " = " + str(times[-1]))
 
         # plot dictionaries based on input arguments
         self.dict_ploter.plot_dict(args,dictionary_data,dictionary_names)
-    
+
     def plot_interactive_tally_parser(self, subparser):
         plot_parser = subparser.add_parser('iplot',help='Load a previously created pickle files (your_run.p) for interactive plotting or a set of output files to be parsed and plotted')
         input_type_parser = plot_parser.add_mutually_exclusive_group(required=True)
@@ -1075,11 +1097,11 @@ class interactive_tally_parser:
         if hasattr(self.opppy_parser, "add_parser_args"):
           self.opppy_parser.add_parser_args(plot_parser)
         plot_parser.set_defaults(func=self.plot_interactive_tally)
-    
+
     def get_plot_option(self):
         '''
         Interactive request for valid plotting options
-    
+
         '''
         while(1):
           opt = input('Additional options (-h for list and -q to quit): ')
@@ -1090,19 +1112,19 @@ class interactive_tally_parser:
             break
           except:
             parser.print_help()
-          
+
         if args.quit:
           sys.exit(0)
-    
+
         return args
-    
+
     def get_interactive_plot_parser(self):
       '''
       return parser object that contains interactive plotting options
-    
+
       '''
-    
-      parser = argparse.ArgumentParser(description=" Output Plotting options ", 
+
+      parser = argparse.ArgumentParser(description=" Output Plotting options ",
         epilog =" Specify the desired plotting options ", usage='')
       parser.add_argument('-q','--quit', dest='quit', help='quit program', nargs='?', type=bool, const=True, default=False)
       parser.add_argument('-n','--new', dest='new', help='generate a new plot', nargs='?', type=bool, const=True, default=False)
@@ -1114,16 +1136,16 @@ class interactive_tally_parser:
       if hasattr(self.opppy_parser, "add_parser_args"):
           self.opppy_parser.add_parser_args(parser)
       return parser
-    
+
     def plot_interactive_tally(self, args):
         '''
         This is an interactive plotter for a python dictionary.
         The plotting option are specified via an option string.
-        
+
         arguments:
           args - argeparse data structure with pickle name info
           self.option_string - a string to be passed to get_plot_options for pre-designed plots
-    
+
         '''
         raw_dictionary_data=[]
         raw_dictionary_names=[]
@@ -1147,7 +1169,7 @@ class interactive_tally_parser:
           if option.new or option.background:
             close()
             plot_labels = self.get_plot_options(self.option_string)
-     
+
             xsize = 8
             ysize = 5
 
@@ -1156,25 +1178,25 @@ class interactive_tally_parser:
             except:
                 plt.switch_backend('agg')
                 figure(figsize=(xsize,ysize))
-    
-    
+
+
             counter = 1
             labels = []
             for i in range(len(plot_labels)):
               if self.dict_ploter.is_data_available(plot_labels[i][-1],raw_dictionary_data[0]['tally_cycle_data'][-1]):
                 labels.append(plot_labels[i])
                 counter = counter + 1
-            
+
             for i in range(0,len(labels),2):
               if i+1<counter-1:
                 print('%3i  %-50s  %3i %-50s' %(i+1, labels[i][0], i+2, labels[i+1][0]))
               else:
                 print('%3i  %-50s' %(i+1, labels[i][0]))
-    
+
             plot_num = get_option_num(counter)-1
             label = labels[plot_num][0]
             plot_args = labels[plot_num][-1]
-            plot_args.series_value = ( get_option_series_value(plot_args.series_key,raw_dictionary_data[0][plot_args.series_key]) 
+            plot_args.series_value = ( get_option_series_value(plot_args.series_key,raw_dictionary_data[0][plot_args.series_key])
                                       if plot_args.series_key!=plot_args.x_value_name else None)
 
             y_index = []
@@ -1204,7 +1226,7 @@ class interactive_tally_parser:
                         else:
                             my_dictionary[yname] = [ tally[yname] for tally in
                                                                   dictionary['tally_cycle_data']]
-                    
+
                     dictionary_data.append({plot_args.dictionary_name: my_dictionary})
                     dictionary_names.append(name)
                 else:
@@ -1213,28 +1235,28 @@ class interactive_tally_parser:
                             if(time >= plot_args.series_value):
                                 found = True
                                 tally = dictionary['tally_cycle_data'][index]
-                                dictionary_data.append(tally)  
+                                dictionary_data.append(tally)
                                 dictionary_names.append(name + ' ' + plot_args.series_key + " = " + str(time))
                                 break
-                            
+
                     if not found:
                         tally = dictionary['tally_cycle_data'][-1]
-                        dictionary_data.append(tally)  
+                        dictionary_data.append(tally)
                         dictionary_names.append(name + ' ' + plot_args.series_key + " = " + str(times[-1]))
 
-            if plot_args.y_value_names[0] == "select_key":    
+            if plot_args.y_value_names[0] == "select_key":
                 keys = list(dictionary_data[-1][plot_args.dictionary_name].keys())
                 keys.remove(plot_args.x_value_name)
-                for i, key in zip(list(range(len(keys))),keys): 
+                for i, key in zip(list(range(len(keys))),keys):
                   if (i & 1)==0:
                     print('%3i  %-50s' %(i+1, key), end=' ')
                   else:
                     print('%3i  %-50s' %(i+1, key))
                 print()
                 plot_args.y_value_names = get_key_num_vec(keys)
-    
+
           last_limits = None
-          
+
           if len(plot_args.scale_x) != len(dictionary_data):
               if len(plot_args.scale_x) == 0:
                 plot_args.scale_x = [1.0]*len(dictionary_data)
@@ -1249,7 +1271,7 @@ class interactive_tally_parser:
 
           for dictionary, name, scale_x, scale_y in zip(dictionary_data, dictionary_names, plot_args.scale_x, plot_args.scale_y):
             data = dictionary[plot_args.dictionary_name]
-    
+
             plabels = []
             x = []
             y = []
@@ -1262,14 +1284,14 @@ class interactive_tally_parser:
 
             last_limits = get_plot_limits(x[0], y, scale_x, scale_y, last_limits)
             xmin, xmax, ymin, ymax = last_limits
-    
+
             xlab = plot_args.x_label
             ylab = plot_args.y_label
             if option.x_limits is not None:
-              xmin = option.x_limits[0] 
+              xmin = option.x_limits[0]
               xmax = option.x_limits[1]
             if option.y_limits is not None:
-              ymin = option.y_limits[0] 
+              ymin = option.y_limits[0]
               ymax = option.y_limits[1]
             if option.x_label is not None:
               xlab = option.x_label
@@ -1285,12 +1307,12 @@ class interactive_tally_parser:
               figure(figsize=(option.plot_size[0],option.plot_size[1]))
               if not option.hide_plot:
                 show(block=False)
-    
+
             for i in range(len(x)):
               logplot(option.log_x,option.log_y,(x[i]*scale_x),(y[i]*scale_y),label=name+" "+plabels[i])
-    
+
             if option.data_file_name is not None:
-              output_file_temp = option.data_file_name 
+              output_file_temp = option.data_file_name
               for i in range(len(x)):
                 outfile_name = output_file_temp.strip()+"_"+str(name+"_"+plabels[i]).replace(" ","_").replace('/','_').replace('#','num')
                 outfile =  open(outfile_name,'w')
@@ -1299,50 +1321,50 @@ class interactive_tally_parser:
                   print('%15e  %15e' %(x[i][j]*scale_x, y[i][j]*scale_y), file=outfile)
                 print("Data written to - ", outfile_name)
                 outfile.close()
-      
+
             xlabel(xlab)
             ylabel(ylab)
-            
+
             legend(loc='best').draw_frame(0)
             xlim(xmin,xmax)
             ylim(ymin,ymax)
-            
+
             if not option.hide_plot:
               show(block=False)
-    
+
             draw()
-    
-    
+
+
           if option.figure_name is not None:
             savefig(option.figure_name)
-          
+
           if not option.hide_plot:
             show(block=False)
-    
+
           option = self.get_plot_option()
           if option.background:
             figure()
           else:
             clf()
-    
+
     def get_plot_options(self, label_string):
       '''
       Get pre-formated plotting options for the interactive ploter
-       
+
       Input Options:
         label_string preformated string for expected data in a
         dictionary
-    
+
       This expects a two column semicolon (;) separated text
       format string. The first column is an arbitrary string that
       will be printed by the interactive plotter as a plot the
       user can pick. The second column in a dictionary plotting
       command (more details in the examples below).
-    
+
       examples:
         "your first fancy plot name; -sk time -dn your_dictionary_key -x your_x_data_key   -xlab "time [s]"  -y your_y_data_key  -ylab "RSS [%]";
         "your second fancy plot name; -sk cycle -dn your_dictionary_key -x bins   -xlab "bin [#]"  -y select_key  -ylab "tally_count [#]";
-    
+
      The dictionary plotting command has some basic requirements
      include a dictionary name (-dn) the x variable key (-x), the y
      variable key (-y), the x axis lable (-xlab), and the y axis
@@ -1352,7 +1374,7 @@ class interactive_tally_parser:
      list of all y_data options for the designated dictionary.
       '''
       plot_labels = []
-    
+
       label_file = io.StringIO(label_string)
       raw = label_file.readlines()
       for line in raw:
@@ -1363,13 +1385,13 @@ class interactive_tally_parser:
             labels.append(self.parse_tally_plot_args(lines[1]))
             plot_labels.append(labels)
       return plot_labels
-    
+
     def parse_tally_plot_args(self, input_string):
       '''
       Returns a set of parsed dictionary plotting options from an input_string
-    
+
       '''
-      parser = argparse.ArgumentParser(description=" Tally Plotting options ", 
+      parser = argparse.ArgumentParser(description=" Tally Plotting options ",
         epilog =" Specify the desired plotting options ", usage='')
       parser.add_argument('-dn','--dictionary_name', dest='dictionary_name', help='dictionary that the plotting data is contained in', required=True, type=str)
       parser.add_argument('-x','--x_data', dest='x_value_name', help='dictionary data to be plotted on the x axis.', required=True)
@@ -1378,10 +1400,10 @@ class interactive_tally_parser:
       parser.add_argument('-sv','--series_value', dest='series_value', help='Series value to plot the data at (default is the last value of the series_key data)', nargs='?', action='append', type=float, default=None)
       if hasattr(self.opppy_parser, "add_parser_args"):
           self.opppy_parser.add_parser_args(parser)
-      add_plot_options(parser);
-    
+      add_plot_options(parser)
+
       return parser.parse_args(shlex.split(input_string))
-    
+
     def run(self,input_string = None):
         if input_string:
             args = self.parser.parse_args(shlex.split(input_string))

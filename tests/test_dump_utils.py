@@ -7,25 +7,43 @@
 #        All rights reserved.
 # -----------------------------------------------------------------------------#
 import sys
+
 import numpy as np
 
 sys.path.append('..')
 
-import os 
+import os
+
 dir_path = os.path.dirname(os.path.realpath(__file__))+"/"
 OPPPY_UPGOLDS = os.getenv("OPPPY_UPGOLDS", 'False').lower() in ('true', '1', 't')
 
 # suppress plotting for pytest
 SHOW_PLOTS = os.getenv("SHOW_PLOTS", 'False').lower() in ('true', '1', 't')
 import matplotlib
+
 if(not SHOW_PLOTS):
     matplotlib.use('Agg')
+import pickle
+import unittest
+
 import matplotlib.pyplot as PyPlot
 
+from opppy.dump_utils import (
+    append_dumps,
+    data2grid,
+    data2grid3Dslice,
+    data2gridbox,
+    data2line2d,
+    data2line3d,
+    extract_series_2d,
+    extract_series_2d_slice,
+    extract_series_line,
+    extract_series_point,
+    point_value_1d,
+    point_value_2d,
+    point_value_3d,
+)
 
-import pickle
-from opppy.dump_utils import append_dumps, data2grid, data2grid3Dslice, data2gridbox, data2line2d, data2line3d, extract_series_2d, extract_series_2d_slice, extract_series_line, extract_series_point, point_value_1d, point_value_2d, point_value_3d
-import unittest
 
 class test_opppy_dump_utils(unittest.TestCase):
     def test_dump_parser(self):
@@ -36,7 +54,7 @@ class test_opppy_dump_utils(unittest.TestCase):
 
         # initialize my test dump parser
         dump_parser = my_test_opppy_dump_parser()
-        
+
         filename = dir_path + "example_dump.txt"
         # extract all data from the example dump file
         data = dump_parser.build_data_dictionary(filename)
@@ -85,34 +103,35 @@ class test_opppy_dump_utils(unittest.TestCase):
         This test the append_pickle function
         '''
         from my_test_opppy_dump_parser import my_test_opppy_dump_parser
+
         from opppy.version import __version__
 
         # initialize my test dump parser
         dump_parser = my_test_opppy_dump_parser()
-        
+
         # initialize the data dictionary
         data = {}
         data['version'] = __version__
-      
+
         # Append the first output file
         filenames = [dir_path + "example_dump.txt"]
         # Build initial pickle
         append_dumps(data, filenames, dump_parser)
-     
+
         print(data)
-      
+
         # Append the second output file
         filenames = [dir_path + "example_dump2.txt"]
         # Build initial pickle
         append_dumps(data, filenames, dump_parser)
-      
+
         print(data)
-        
+
         # Append the thrid output file
         filenames = [dir_path + "example_dump3.txt"]
         # Build initial pickle
         append_dumps(data, filenames, dump_parser)
-     
+
         if(OPPPY_UPGOLDS):
             goldfile = open(dir_path+'gold_dumps.p', 'wb')
             pickle.dump(data,goldfile)
@@ -136,13 +155,13 @@ class test_opppy_dump_utils(unittest.TestCase):
         # initialize a new data dictionary
         data2 = {}
         data2['version'] = __version__
-      
-      
+
+
         # Append the thrid output file
         filenames = [dir_path+"example_dump.txt",dir_path+"example_dump2.txt",dir_path+"example_dump3.txt"]
         # Build initial pickle
         append_dumps(data2, filenames, dump_parser)
-     
+
         print(data2)
         # Don't check the version for a match
         data2.pop('version')
@@ -159,13 +178,13 @@ class test_opppy_dump_utils(unittest.TestCase):
         # initialize a new data dictionary
         data3 = {}
         data3['version'] = __version__
-      
-      
+
+
         # Append the thrid output file
         filenames = [dir_path+"example_dump.txt",dir_path+"example_dump2.txt",dir_path+"example_dump3.txt"]
         # Build initial pickle
         append_dumps(data3, filenames, dump_parser, nthreads=-1)
-     
+
         print(data3)
         # Don't check the version for a match
         data3.pop('version')
@@ -185,7 +204,7 @@ class test_opppy_dump_utils(unittest.TestCase):
         filenames = [dir_path+"example_dump.txt",dir_path+"example_dump2.txt",dir_path+"example_dump3.txt"]
         # Build initial pickle
         append_dumps(sub_data, filenames, dump_parser, ['time','density'])
-     
+
         print(sub_data)
         if(OPPPY_UPGOLDS):
             goldfile = open(dir_path+'gold_sub_dumps.p', 'wb')
@@ -213,7 +232,7 @@ class test_opppy_dump_utils(unittest.TestCase):
         filenames = [dir_path+"example_dump.txt",dir_path+"example_dump2.txt",dir_path+"example_dump3.txt"]
         # Build initial pickle
         append_dumps(sub_data2, filenames, dump_parser, ['time','density'], nthreads=-1)
-     
+
         sub_data2.pop('version')
         assert(sub_data2.keys()==gold_data.keys())
         for dump_name, dump_dic in gold_data.items():
@@ -234,23 +253,23 @@ class test_opppy_dump_utils(unittest.TestCase):
 
         # initialize my test dump parser
         dump_parser = my_test_opppy_dump_parser()
-        
+
         filename = dir_path + "example_dump.txt"
         # extract all data from the example dump file
         data = dump_parser.build_data_dictionary(filename)
-        point_data = {}       
+        point_data = {}
         # extract a 1D data value
-        point1d = point_value_1d(data, 'cell_id', 'pressure', 6.0);
+        point1d = point_value_1d(data, 'cell_id', 'pressure', 6.0)
         point_data['poin1d'] = point1d
         print(point1d)
 
-        point2d = point_value_2d(data, 'x','y', 'temperature', 1.0, 2.0);
+        point2d = point_value_2d(data, 'x','y', 'temperature', 1.0, 2.0)
         point_data['poin2d'] = point2d
 
         print(point2d)
-    
+
         print(data.keys())
-        point3d = point_value_3d(data, 'x','y', 'z', 'density', 1.0, 2.0, 0.5);
+        point3d = point_value_3d(data, 'x','y', 'z', 'density', 1.0, 2.0, 0.5)
         point_data['poin3d'] = point3d
 
         print(point3d)
@@ -273,7 +292,7 @@ class test_opppy_dump_utils(unittest.TestCase):
 
         # initialize my test dump parser
         dump_parser = my_test_opppy_dump_parser()
-        
+
         data = []
         filename = dir_path + "example_dump.txt"
         # extract all data from the example dump file
@@ -309,19 +328,20 @@ class test_opppy_dump_utils(unittest.TestCase):
             np.testing.assert_allclose(tracer_data[k],v)
 
 
-    
+
 
     def test_grid_data(self):
         '''
         Test the ability to extract contour
         '''
-        from my_test_opppy_dump_parser import my_test_opppy_dump_parser
         import warnings
+
+        from my_test_opppy_dump_parser import my_test_opppy_dump_parser
         warnings.filterwarnings("ignore")
 
         # initialize my test dump parser
         dump_parser = my_test_opppy_dump_parser()
-        
+
         filename = dir_path + "example_dump.txt"
         # extract all data from the example dump file
         data = dump_parser.build_data_dictionary(filename)
@@ -329,11 +349,11 @@ class test_opppy_dump_utils(unittest.TestCase):
         # extract data to a grid
         grid = data2grid(data, 'x', 'y', 'density')
         check_data['grid'] = grid
-        
-        # plot the data as a check 
+
+        # plot the data as a check
         PyPlot.imshow(grid['density'] , extent=(grid['x'].min(),grid['x'].max(),grid['y'].min(),grid['y'].max()), origin='lower')
         PyPlot.show()
-        
+
         # plot the data in a bounding box
         gridbox = data2gridbox(data, 'x', 'y', 'density', 2.5, 1.0, 3.5, 1.8, method="linear")
         check_data['gridbox'] = gridbox
@@ -371,7 +391,7 @@ class test_opppy_dump_utils(unittest.TestCase):
 
         # initialize my test dump parser
         dump_parser = my_test_opppy_dump_parser()
-        
+
         data = []
         filename = dir_path + "example_2d_dump.txt"
         # extract all data from the example dump file
@@ -388,7 +408,7 @@ class test_opppy_dump_utils(unittest.TestCase):
             check_data['temperature1'+str(i)] = tracer_grid[i]['temperature']
             check_data['x1'+str(i)] = tracer_grid[i]['x']
             check_data['y1'+str(i)] = tracer_grid[i]['y']
-        
+
         print(tracer_t, tracer_grid)
         tracer_t, tracer_grid = extract_series_2d(data,'time',"temperature",['x','y'], npts=4, box=[2.4, 1.0, 3.6, 1.8] )
         check_data['time2'] = np.array([t[0] for t in tracer_t['time']])
@@ -419,7 +439,7 @@ class test_opppy_dump_utils(unittest.TestCase):
 
         # initialize my test dump parser
         dump_parser = my_test_opppy_dump_parser()
-        
+
         data = []
         filename = dir_path + "example_dump.txt"
         # extract all data from the example dump file
@@ -451,14 +471,15 @@ class test_opppy_dump_utils(unittest.TestCase):
         '''
         Test the ability to extract line data from 2 and 3D dump files
         '''
-        from my_test_opppy_dump_parser import my_test_opppy_dump_parser
         import warnings
+
+        from my_test_opppy_dump_parser import my_test_opppy_dump_parser
         warnings.filterwarnings("ignore")
 
 
         # initialize my test dump parser
         dump_parser = my_test_opppy_dump_parser()
-        
+
         filename = dir_path + "example_dump.txt"
         # extract all data from the example dump file
         data = dump_parser.build_data_dictionary(filename)
@@ -494,7 +515,7 @@ class test_opppy_dump_utils(unittest.TestCase):
         for k, v in  gold_data.items():
             np.testing.assert_allclose(check_data[k],v)
 
-       
+
 
     def test_line_series(self):
         '''
@@ -504,7 +525,7 @@ class test_opppy_dump_utils(unittest.TestCase):
 
         # initialize my test dump parser
         dump_parser = my_test_opppy_dump_parser()
-        
+
         data3d = []
         filename = dir_path + "example_dump.txt"
         # extract all data from the example dump file
@@ -529,7 +550,7 @@ class test_opppy_dump_utils(unittest.TestCase):
         data1d.append(dump_parser.build_data_dictionary(filename))
         filename = dir_path + "example_1d_dump_3.txt"
         data1d.append(dump_parser.build_data_dictionary(filename))
-        
+
 
         check_data = {}
         # extract a 1D data value
@@ -538,14 +559,14 @@ class test_opppy_dump_utils(unittest.TestCase):
         for i in range(len(check_data['time1'])):
             check_data['temperature1'+str(i)] = tracer_grid[i]['temperature']
             check_data['x1'+str(i)] = tracer_grid[i]['distance']
- 
+
         print(tracer_t, tracer_grid)
         tracer_t, tracer_grid = extract_series_line(data2d,'time',"temperature",['x','y'], [5.0, 1.0],  [5.0, 2.0], npts=6 )
         check_data['time2'] = np.array([t[0] for t in tracer_t['time']])
         for i in range(len(check_data['time2'])):
             check_data['temperature2'+str(i)] = tracer_grid[i]['temperature']
             check_data['x2'+str(i)] = tracer_grid[i]['distance']
- 
+
         print(tracer_t, tracer_grid)
         tracer_t, tracer_grid = extract_series_line(data3d,'time',"temperature",['x','y','z'], [5.0, 1.0, 1.2],  [5.0, 2.0, 1.75], npts=6  )
         check_data['time3'] = np.array([t[0] for t in tracer_t['time']])

@@ -15,12 +15,18 @@ import os
 # suppress plotting for pytest
 SHOW_PLOTS = os.getenv("SHOW_PLOTS", 'False').lower() in ('true', '1', 't')
 import matplotlib
+
 if(not SHOW_PLOTS):
     matplotlib.use('Agg')
 
 
 import argparse
-from opppy.interactive_utils import interactive_dump_parser, interactive_output_parser, interactive_tally_parser
+
+from opppy.interactive_utils import (
+    interactive_dump_parser,
+    interactive_output_parser,
+    interactive_tally_parser,
+)
 
 '''
 This is an example interactive parser that can be build up with OPPPY

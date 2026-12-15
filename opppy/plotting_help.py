@@ -27,8 +27,8 @@ Basic plotting help functions
 # Useful helper functions for plotting
 ####################################################
 
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
 
 # Remove empty legend box on all plots
 plt.rcParams['legend.frameon']=False
@@ -144,11 +144,11 @@ def get_file_data(file_name):
             file_data[0]=str_vector_to_float_vector(data)
             first = False
         else:
-            file_data.append(str_vector_to_float_vector(data));
+            file_data.append(str_vector_to_float_vector(data))
     # all done now close the file
     file.close()
     # return the data
-    return file_data;
+    return file_data
 
 
 ####################################################
@@ -167,14 +167,14 @@ def logplot(xlog,ylog,x,y,label):
   '''
   if xlog == 1:
     if ylog == 1:
-      plt.loglog(x,y,label=label) 
+      plt.loglog(x,y,label=label)
     else:
-      plt.semilogx(x,y,label=label) 
+      plt.semilogx(x,y,label=label)
   else:
     if ylog == 1:
-      plt.semilogy(x,y,label=label) 
+      plt.semilogy(x,y,label=label)
     else:
-      plt.plot(x,y,label=label) 
+      plt.plot(x,y,label=label)
 
 def get_plot_limits(x, y_list, scale_x=1.0, scale_y=1.0, previous=None):
     '''
@@ -254,7 +254,7 @@ def add_plot_options(parser):
     parser.add_argument('-pa','--plot_arrival', dest='plot_arrival', help='plot the arrival x value when (y>=y_exceeds_value)', nargs='?', type=bool, default=False, const=True )
     parser.add_argument('-lx','--log_x', dest='log_x', help='set log x axis', nargs='?', type=bool, default=False, const=True )
     parser.add_argument('-ly','--log_y', dest='log_y', help='set log y axis', nargs='?', type=bool, default=False, const=True )
-    
+
 
 
 
