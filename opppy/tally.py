@@ -23,7 +23,6 @@ Utilities to extract cycle tally data
 # ----------------------------------------------------------#
 
 import datetime
-import logging
 import math
 import pickle
 import platform
@@ -36,7 +35,7 @@ else:
   # Protect against multiprocessing fork issue on Windows and Mac
   from multiprocess import Manager, Process, cpu_count
 
-from opppy.diagnostics import logger
+from opppy.diagnostics import info_enabled, logger
 from opppy.errors import OPPPYDataError, check_version
 from opppy.output import extract_cycle_data, get_output_lines
 from opppy.progress import progress
@@ -322,7 +321,7 @@ def append_tally_dictionary(data, output_files, opppy_parser, append_date=False,
       count += 1
       progress(count, total, "of input files read")
 
-  if logger.isEnabledFor(logging.INFO):
+  if info_enabled():
     print_tally_data(data)
 
 

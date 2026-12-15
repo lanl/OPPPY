@@ -25,7 +25,7 @@ class test_cli(unittest.TestCase):
   def tearDown(self):
     self.tmp_dir.cleanup()
 
-  def run_cli(self, *options):
+  def run_cli(self, *options, environment=None):
     command = [
       sys.executable,
       "my_interactive_parser.py",
@@ -37,7 +37,10 @@ class test_cli(unittest.TestCase):
       *self.output_files,
       *options,
     ]
-    return subprocess.run(command, cwd=dir_path, capture_output=True, text=True)
+    # do not let the environment of the person running the tests change the defaults
+    env = {k: v for k, v in os.environ.items() if not k.startswith("OPPPY_")}
+    env.update(environment or {})
+    return subprocess.run(command, cwd=dir_path, capture_output=True, text=True, env=env)
 
   def test_quiet_by_default(self):
     result = self.run_cli()
@@ -95,6 +98,76 @@ class test_cli(unittest.TestCase):
     # the unreadable file is not overwritten
     with open(self.pickle_name) as pickle_file:
       self.assertEqual(pickle_file.read(), "this is not a pickle")
+
+  def test_log_file(self):
+    log_name = os.path.join(self.tmp_dir.name, "session.log")
+    result = self.run_cli("-lf", log_name)
+    # the screen is still quiet, but the log file has the details
+    self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+    with open(log_name) as log_file:
+      log = log_file.read()
+    self.assertIn("INFO: OPPPY version " + __version__, log)
+    self.assertIn("INFO: working directory: " + os.path.realpath(dir_path.rstrip("/")), log)
+    self.assertIn("INFO: command line: my_interactive_parser.py output pickle", log)
+    self.assertIn("-lf " + log_name, log)
+    self.assertIn("INFO: Number of files to be read: 3", log)
+    self.assertIn("DEBUG: pre_parse hook works: None", log)
+
+  def test_interactive_session_is_recorded(self):
+    log_name = os.path.join(self.tmp_dir.name, "session.log")
+    plot_name = os.path.join(self.tmp_dir.name, "plot.png")
+    command = [
+      sys.executable,
+      "my_interactive_parser.py",
+      "output",
+      "iplot",
+      "-of",
+      *self.output_files,
+      "-lf",
+      log_name,
+    ]
+    # choose the first plot and the first variable, save the figure, and quit
+    answers = "1\n1\n-hp -sa %s\n-q\n" % plot_name
+    result = subprocess.run(
+      command,
+      cwd=dir_path,
+      input=answers,
+      capture_output=True,
+      text=True,
+      env={**os.environ, "MPLBACKEND": "Agg"},
+    )
+    self.assertEqual(result.returncode, 0, result.stderr)
+    self.assertTrue(os.path.isfile(plot_name))
+    with open(log_name) as log_file:
+      log = log_file.read().splitlines()
+    answers_logged = [line.split(" | answer: ")[1] for line in log if " | answer: " in line]
+    self.assertEqual(answers_logged, ["1", "1", "-hp -sa " + plot_name, "-q"])
+    self.assertIn(
+      "INFO: prompt: Additional options (-h for list and -q to quit): | answer: -q", log[-1]
+    )
+
+  def test_verbosity_from_environment(self):
+    result = self.run_cli(environment={"OPPPY_VERBOSITY": "info"})
+    self.assertEqual(result.returncode, 0)
+    self.assertIn("INFO: Number of files to be read: 3", result.stderr)
+    # the command line takes precedence over the environment
+    result = self.run_cli("-qt", environment={"OPPPY_VERBOSITY": "info"})
+    self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+    result = self.run_cli("-vb", "-vb", environment={"OPPPY_VERBOSITY": "quiet"})
+    self.assertIn("DEBUG: pre_parse hook works: None", result.stderr)
+
+  def test_log_file_from_environment(self):
+    environment_log = os.path.join(self.tmp_dir.name, "environment.log")
+    result = self.run_cli(environment={"OPPPY_LOG_FILE": environment_log})
+    self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+    with open(environment_log) as log_file:
+      self.assertIn("INFO: command line: my_interactive_parser.py output pickle", log_file.read())
+    # -lf takes precedence over the environment
+    option_log = os.path.join(self.tmp_dir.name, "option.log")
+    os.remove(environment_log)
+    self.run_cli("-lf", option_log, environment={"OPPPY_LOG_FILE": environment_log})
+    self.assertTrue(os.path.isfile(option_log))
+    self.assertFalse(os.path.exists(environment_log))
 
 
 if __name__ == "__main__":

@@ -40,7 +40,7 @@ from matplotlib.pyplot import (
 )
 from numpy import array
 
-from opppy.diagnostics import add_verbosity_options, logger
+from opppy.diagnostics import add_verbosity_options, ask, logger
 from opppy.dump_utils import (
   append_case,
   append_dumps,
@@ -101,7 +101,7 @@ def get_option_num(nmax):
 
   """
   while 1:
-    nvar = input("Enter the option number for the variable to plot - ")
+    nvar = ask("Enter the option number for the variable to plot - ")
     if nvar == "-q" or nvar == "q":
       sys.exit()
     if nvar == "":
@@ -126,7 +126,7 @@ def get_option_series_value(series_name, series_data):
       series_data - numpy.array of available series data
   """
   while 1:
-    value = input(
+    value = ask(
       "Enter the series location value ("
       + series_name
       + " min="
@@ -168,7 +168,7 @@ def get_key_num_vec(keys):
 
   nmax = len(keys) + 1
   while 1:
-    nvar = input("Enter the option number to plot (this can be a vector [1,2,3,..]) - ")
+    nvar = ask("Enter the option number to plot (this can be a vector [1,2,3,..]) - ")
     if nvar == "q":
       sys.exit()
     if nvar == "":
@@ -396,7 +396,7 @@ class interactive_output_parser:
 
     """
     while 1:
-      opt = input("Additional options (-h for list and -q to quit): ")
+      opt = ask("Additional options (-h for list and -q to quit): ")
       input_args = opt.split()
       parser = self.get_interactive_plot_parser()
       try:
@@ -1820,7 +1820,7 @@ class interactive_tally_parser:
 
     """
     while 1:
-      opt = input("Additional options (-h for list and -q to quit): ")
+      opt = ask("Additional options (-h for list and -q to quit): ")
       input_args = opt.split()
       parser = self.get_interactive_plot_parser()
       try:

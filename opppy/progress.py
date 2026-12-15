@@ -17,10 +17,9 @@
 # FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT
 # OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE
 # OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-import logging
 import sys
 
-from opppy.diagnostics import logger
+from opppy.diagnostics import info_enabled
 
 
 def progress(count, total, status=""):
@@ -33,7 +32,7 @@ def progress(count, total, status=""):
     total the total number of items
     status text added to the end of the bar
   """
-  if total <= 0 or not logger.isEnabledFor(logging.INFO):
+  if total <= 0 or not info_enabled():
     return
   bar_len = 60
   filled_len = int(round(bar_len * count / float(total)))

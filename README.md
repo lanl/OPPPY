@@ -45,6 +45,25 @@ Diagnostics and errors:
     logger like any other Python logger, or call
     opppy.diagnostics.set_verbosity.
 
+    A log file of a session can be requested with -lf <file> (--log_file). The
+    log file records, with time stamps, the version of OPPPY, the working
+    directory, the command line, every answer typed at an interactive prompt, and all of the diagnostics
+    including the debug messages, whatever is shown on the screen. The file is
+    appended to, so a session can be reviewed later and repeated by running the
+    recorded command line and entering the recorded answers again. Programs that
+    use the library can call opppy.diagnostics.set_log_file.
+
+    The default verbosity and log file can be set once in the environment so
+    they do not need to be repeated on every command line:
+
+        export OPPPY_VERBOSITY=info                 # quiet, warning (default), info, or debug
+        export OPPPY_LOG_FILE=$HOME/opppy_session.log
+
+    The -vb, -qt, and -lf options always take precedence over the environment
+    variables. An unrecognized OPPPY_VERBOSITY value is ignored with a warning.
+    The command line interfaces read the variables when they start. Programs that
+    use the library can call opppy.diagnostics.configure to do the same.
+
     The library reports problems by raising an opppy.errors.OPPPYError (or one
     of its subclasses OPPPYInputError, OPPPYDataError, and OPPPYVersionError).
     The command line interfaces print "Error: <message>" to stderr and exit with

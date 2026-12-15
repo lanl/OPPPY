@@ -24,7 +24,6 @@ Utilities to extract cycle data from outputs
 # ----------------------------------------------------------#
 
 import datetime
-import logging
 import math
 import pickle
 import platform
@@ -37,7 +36,7 @@ else:
   # Protect against multiprocessing fork issue on Windows and Mac
   from multiprocess import Manager, Process, cpu_count
 
-from opppy.diagnostics import logger
+from opppy.diagnostics import info_enabled, logger
 from opppy.errors import OPPPYDataError, OPPPYInputError, check_version
 from opppy.progress import progress
 from opppy.version import __version__
@@ -412,7 +411,7 @@ def append_output_dictionary(data, output_files, opppy_parser, append_date=False
       count += 1
       progress(count, total, "of input files read")
 
-  if logger.isEnabledFor(logging.INFO):
+  if info_enabled():
     print_dictionary_data(data)
 
 

@@ -21,9 +21,11 @@ points report the message with :func:`cli_command` and exit with a non-zero stat
 """
 
 import functools
+import os
+import shlex
 import sys
 
-from opppy.diagnostics import set_verbosity
+from opppy.diagnostics import configure, logger
 from opppy.version import __version__
 
 
@@ -81,8 +83,10 @@ def cli_command(function):
   """
   Wrap a command line handler (the func default of an argparse sub-parser).
 
-  The verbosity options added by :func:`opppy.diagnostics.add_verbosity_options`
-  are applied before the handler runs. Any :class:`OPPPYError` raised by the
+  The verbosity and log file options added by
+  :func:`opppy.diagnostics.add_verbosity_options` (or the OPPPY_VERBOSITY and OPPPY_LOG_FILE
+  environment variables) are applied before the handler runs and the version, working
+  directory and command line are written to the log file. Any :class:`OPPPYError` raised by the
   handler is reported as ``Error: <message>`` on stderr and the process exits
   with a status of 1.
 
@@ -92,7 +96,12 @@ def cli_command(function):
 
   @functools.wraps(function)
   def wrapper(args, *other_args, **other_kwargs):
-    set_verbosity(getattr(args, "verbose", 0), getattr(args, "quiet", False))
+    configure(
+      getattr(args, "verbose", None), getattr(args, "quiet", None), getattr(args, "log_file", None)
+    )
+    logger.info("OPPPY version %s", __version__)
+    logger.info("working directory: %s", os.getcwd())
+    logger.info("command line: %s", shlex.join(sys.argv))
     try:
       return function(args, *other_args, **other_kwargs)
     except OPPPYError as error:

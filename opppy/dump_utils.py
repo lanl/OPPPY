@@ -25,7 +25,6 @@
   extract_series_2d_slice
 """
 
-import logging
 import math
 import pickle
 import platform
@@ -38,7 +37,7 @@ else:
   # Protect against multiprocessing fork issue on Windows and Mac
   from multiprocess import Manager, Process, cpu_count
 
-from opppy.diagnostics import logger
+from opppy.diagnostics import info_enabled, logger
 from opppy.errors import OPPPYDataError, OPPPYInputError
 from opppy.progress import progress
 from opppy.version import __version__
@@ -617,7 +616,7 @@ def append_dumps(data, dump_files, opppy_parser, key_words=None, nthreads=0):
       count += 1
       progress(count, total, "of dump files read")
 
-  if logger.isEnabledFor(logging.INFO):
+  if info_enabled():
     print_dump_dictionary_data(data)
 
 
@@ -722,7 +721,7 @@ def append_case(data, case_file, opppy_parser, key_words=None, dump_names=None):
   # append new dictionary data to the pickle file
   data = opppy_parser.append_case_dictionary(data, case_file, key_words, dump_names)
 
-  if logger.isEnabledFor(logging.INFO):
+  if info_enabled():
     print_dump_dictionary_data(data)
 
 

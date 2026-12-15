@@ -26,6 +26,13 @@
           interactive parser command line interfaces
         + The command line interfaces report an OPPPY error as "Error: <message>"
           on stderr and exit with status 1 (previously the status was 0)
+        + Add a -lf/--log_file option that appends a time stamped log of the OPPPY
+          version, the working directory, the command line, every answer typed at
+          an interactive prompt, and all of the diagnostics (including debug messages)
+          to a file so a session can be reviewed and repeated later
+        + Add the OPPPY_VERBOSITY (quiet, warning, info, or debug) and OPPPY_LOG_FILE
+          environment variables to set the default verbosity and log file once. The
+          -vb, -qt, and -lf options take precedence over the environment
         + Remove debug print statements from the library, tests, and example parsers
         + Replace bare except clauses with specific exceptions and enforce this
           with the E722 style check
@@ -39,6 +46,7 @@
 
     * New Features:
         + Optional diagnostics (-vb/-qt and the "opppy" logger)
+        + Session log file (-lf)
         + Exceptions that can be caught by programs that use the library
 
     * Known Defects:
