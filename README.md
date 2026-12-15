@@ -12,3 +12,25 @@ Dependencies:
     scipy
     matplotlib
     sphinx (to build documentation)
+
+Code style:
+    The code style is checked with ruff (the version is pinned in pyproject.toml)
+    using the settings in pyproject.toml: 2 space indentation, a 100 character
+    line length, sorted imports, and the pycodestyle/pyflakes checks. To check
+    and format the code locally:
+
+        pip install .[style]
+        ruff check .
+        ruff format .
+
+    An optional git commit hook runs the same checks, and fixes what it can,
+    before each commit:
+
+        pre-commit install
+
+    The style is also checked for every push and pull request by the style job
+    in .github/workflows/testing.yml. To hide the formatting only commits from
+    git blame use:
+
+        git config blame.ignoreRevsFile .git-blame-ignore-revs
+

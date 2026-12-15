@@ -1,0 +1,14 @@
+# Optional git commit hook that checks and fixes the code style before each commit.
+# Enable with:
+#   pip install pre-commit
+#   pre-commit install
+# Run on all files with:
+#   pre-commit run --all-files
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    # keep in sync with the ruff version in pyproject.toml and the CI style job
+    rev: v0.17.7
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
