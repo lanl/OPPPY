@@ -27,6 +27,7 @@ packages=['opppy']
 
 [tool.ruff]
 line-length = 100
+indent-width = 2
 extend-exclude = ["docs"]
 
 [tool.ruff.lint]
