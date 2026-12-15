@@ -19,6 +19,7 @@ Interactive utilities define a set of function for command line interaction
 
 import argparse
 import io
+import os
 import pickle
 import re
 import shlex
@@ -51,9 +52,11 @@ from opppy.dump_utils import (
   extract_series_line,
   extract_series_point,
   generate_dump_dictionary_list,
+  print_pickle_dumps,
 )
-from opppy.errors import OPPPYDataError, OPPPYInputError, check_version, cli_command
-from opppy.output import append_output_dictionary, build_output_dictionary_list
+from opppy.errors import OPPPYInputError, check_version, cli_command
+from opppy.output import append_output_dictionary, build_output_dictionary_list, print_pickle_data
+from opppy.pickle_utils import read_pickle
 from opppy.plot_dictionary import plot_dictionary
 from opppy.plot_dump_dictionary import (
   plot_1d_dump_dictionary,
@@ -64,7 +67,11 @@ from opppy.plot_dump_dictionary import (
   series_pair,
 )
 from opppy.plotting_help import add_plot_options, get_plot_limits, logplot
-from opppy.tally import append_tally_dictionary, build_tally_dictionary_list
+from opppy.tally import (
+  append_tally_dictionary,
+  build_tally_dictionary_list,
+  print_pickle_tally,
+)
 from opppy.version import __version__
 
 
@@ -79,19 +86,41 @@ def load_pickle_data(pickle_name):
     OPPPYDataError if the file cannot be read as a pickle
     OPPPYVersionError if the file was built with another version of OPPPY
   """
-  try:
-    with open(pickle_name, "rb") as pickle_file:
-      data = pickle.load(pickle_file)
-  except FileNotFoundError:
+  if not os.path.isfile(pickle_name):
     logger.info("Generating a new pickle file - %s", pickle_name)
     return {"version": __version__}
-  except (pickle.UnpicklingError, EOFError, AttributeError, ImportError, IndexError) as error:
-    raise OPPPYDataError("could not read the pickle file %s: %s" % (pickle_name, error)) from error
+  data = read_pickle(pickle_name)
   logger.info("Appending to the existing pickle file - %s", pickle_name)
   check_version(
     data, "pickle file " + pickle_name, "Delete the old %s file and rebuild it" % pickle_name
   )
   return data
+
+
+def add_print_parser(subparser, print_function, data_type):
+  """
+  Add a "print" sub-command that lists the contents of OPPPY pickle files
+
+  arguments:
+    subparser - argparse sub-parsers object to add the sub-command to
+    print_function - function that prints the pickle files given in args.pickle_files
+    data_type - kind of pickle files that are printed (used in the help)
+  """
+  print_parser = subparser.add_parser(
+    "print",
+    help=" List the contents of %s pickle files: print --pickle_files your_%s_pickle_file.p"
+    % (data_type, data_type),
+  )
+  print_parser.add_argument(
+    "-pf",
+    "--pickle_files",
+    dest="pickle_files",
+    help="pickle files to list",
+    nargs="+",
+    required=True,
+  )
+  add_verbosity_options(print_parser)
+  print_parser.set_defaults(func=cli_command(print_function))
 
 
 def get_option_num(nmax):
@@ -217,6 +246,7 @@ class interactive_output_parser:
     self.pickle_output_parser(self.subparser)
     self.plot_dictionary_parser(self.subparser)
     self.plot_output_parser(self.subparser)
+    add_print_parser(self.subparser, print_pickle_data, "output")
 
   def append_pickle(self, args):
     """
@@ -786,6 +816,7 @@ class interactive_dump_parser:
     self.plot_series_point_parser(self.subparser)
     self.plot_series_line_parser(self.subparser)
     self.plot_series_contour_parser(self.subparser)
+    add_print_parser(self.subparser, print_pickle_dumps, "dump")
 
   def plot_1d_parser(self, subparser):
     """
@@ -1579,6 +1610,7 @@ class interactive_tally_parser:
     self.pickle_tally_parser(self.subparser)
     self.plot_tally_parser(self.subparser)
     self.plot_interactive_tally_parser(self.subparser)
+    add_print_parser(self.subparser, print_pickle_tally, "tally")
 
   def append_pickle(self, args):
     """

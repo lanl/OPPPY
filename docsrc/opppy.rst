@@ -44,6 +44,14 @@ opppy\.output module
     :undoc-members:
     :show-inheritance:
 
+opppy\.pickle\_utils module
+---------------------------
+
+.. automodule:: opppy.pickle_utils
+    :members:
+    :undoc-members:
+    :show-inheritance:
+
 opppy\.plot\_dictionary module
 ------------------------------
 

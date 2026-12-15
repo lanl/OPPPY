@@ -25,7 +25,6 @@ Utilities to extract cycle data from outputs
 
 import datetime
 import math
-import pickle
 import platform
 
 import numpy as np
@@ -38,6 +37,7 @@ else:
 
 from opppy.diagnostics import info_enabled, logger
 from opppy.errors import OPPPYDataError, OPPPYInputError, check_version
+from opppy.pickle_utils import RULE, print_columns, print_pickle_header, read_pickle
 from opppy.progress import progress
 from opppy.version import __version__
 
@@ -170,22 +170,16 @@ def print_pickle_data(args):
     This function prints all relevant data in a pickle file
 
     arguments:
-      args - argeparse data structure with pickle name info
-  """
-  file_list = []
-  for sublist in args.pickle_files:
-    for item in sublist:
-      file_list.append(item)
-  # load data from the pickle
-  pickle_data = []
-  pickle_names = []
-  for pickle_file_name in file_list:
-    pickle_names.append(pickle_file_name.split("/")[-1])
-    pickle_data.append(pickle.load(open(pickle_file_name, "rb")))
+      args - argeparse data structure with the list of pickle file names (pickle_files)
 
-  for data, name in zip(pickle_data, pickle_names):
-    print("######################################################")
-    print("#############    Data for ", name, "  #################")
+    raises:
+      OPPPYInputError if a pickle file does not exist
+      OPPPYDataError if a pickle file cannot be read
+  """
+  for pickle_file_name in args.pickle_files:
+    data = read_pickle(pickle_file_name)
+    print(RULE)
+    print("#############    Data for ", pickle_file_name.split("/")[-1], "  #################")
     print_dictionary_data(data)
 
 
@@ -197,23 +191,14 @@ def print_dictionary_data(data):
     arguments:
      data - python dictionary data to be read
   """
-  print("######################################################")
-  print("##      Built with: OPPPY " + data["version"] + "     ##")
-  print("######################################################")
-  print("#############     APPEND FILE HISTORY      ###########")
-  print("######################################################")
-  print("This pickle has been appended in the following order:")
-  print("######################################################")
-  for file_name in data["appended_files"]:
-    print(file_name)
-  print("######################################################")
-
-  print("This pickle has the following dictionary items:")
-  print("######################################################")
+  print_pickle_header(data, data.get("appended_files", []), "pickle")
   for key in list(data.keys()):
     if key == "appended_files" or key == "version":
       continue
     print(key, ":", end="\n  ")
+    if not isinstance(data[key], dict):
+      print("value = ", data[key])
+      continue
     if "time" in data[key] and len(data[key]["time"]) > 0:
       print(
         "#_of_entries = ",
@@ -224,18 +209,10 @@ def print_dictionary_data(data):
         max(data[key]["time"]),
         end="\n  ",
       )
-    keys = list(data[key].keys())
     print("keys:")
-    stride = 2
-    count = 0
-    for key in sorted(keys):
-      if count % stride or count == len(keys) - 1:
-        print("    ", key)
-      else:
-        print("    ", key, end="")
-      count += 1
+    print_columns(sorted(data[key].keys()))
     print("")
-  print("######################################################")
+  print(RULE)
 
 
 def get_output_lines(filename, opening_string, closing_string, file_end_string=None):

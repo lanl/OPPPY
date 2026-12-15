@@ -1,5 +1,47 @@
 2026-12-15 Mathew Cleveland <cleveland@lanl.gov>
     Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+    * OPPPY dictionary printing (version not yet bumped):
+        + Unreleased changes on the dictionary-print branch
+
+    * Current dependencies:
+        + Python 3.X
+        + numpy
+        + scipy
+        + matplotlib
+        + h5py
+        + sphinx (to build documentation)
+        + multiprocess (for non-linux builds, multiprocessing for linux)
+        + ruff (to check the code style, optional)
+        + pre-commit (for the optional git commit hook)
+
+    * Summary of changes:
+        + Add a "print" sub-command (-pf <pickle files>) to the output, tally, and
+          dump interactive parsers to list the contents of pickle files
+        + Add print_pickle_dumps and the opppy.pickle_utils module (read_pickle,
+          print_pickle_header, and print_columns) shared by the three listings
+
+    * Corrected defects:
+        + print_pickle_data and print_pickle_tally split a list of file names into
+          characters and failed to read the pickles
+        + The pickle listings no longer fail on a missing pickle, entries that are not
+          dictionaries, missing appended files, or an empty list of times and report
+          missing and unreadable pickle files as OPPPY errors
+        + The tally listing skipped any data dictionary with a name that is part of
+          "cycle_info_keys" (for example "cycle") and failed without cycle_info_keys
+        + The dump listing printed the pickle version as a file name and printed
+          meaningless minimum and maximum values for nested data such as xy_verts
+
+    * New Features:
+        + python my_parser.py <output|tally|dump> print -pf <pickle files>
+
+    * Known Defects:
+        + Not all plotting features have been tested.
+        + Only cycle and time data is ignored when listing plot options
+        + Long lines (E501) are not enforced yet
+
+
+2026-12-15 Mathew Cleveland <cleveland@lanl.gov>
+    Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
     * OPPPY diagnostics and error handling (version not yet bumped):
         + Unreleased changes on the diagnostics branch
 
