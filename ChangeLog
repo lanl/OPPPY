@@ -1,5 +1,55 @@
 2026-12-15 Mathew Cleveland <cleveland@lanl.gov>
     Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+    * OPPPY diagnostics and error handling (version not yet bumped):
+        + Unreleased changes on the diagnostics branch
+
+    * Current dependencies:
+        + Python 3.X
+        + numpy
+        + scipy
+        + matplotlib
+        + h5py
+        + sphinx (to build documentation)
+        + multiprocess (for non-linux builds, multiprocessing for linux)
+        + ruff (to check the code style, optional)
+        + pre-commit (for the optional git commit hook)
+
+    * Summary of changes:
+        + Add opppy.errors with OPPPYError, OPPPYInputError, OPPPYDataError, and
+          OPPPYVersionError. Library functions now raise these exceptions with a
+          helpful message instead of printing a message and calling sys.exit(0)
+        + Add opppy.diagnostics. Diagnostic messages (file and thread counts, the
+          progress bar, the dictionary summary after appending data, and the data,
+          plot, and pickle saved notices) are logged to the "opppy" logger and are
+          hidden by default. Warnings are shown by default
+        + Add -vb/--verbose (use twice for debug) and -qt/--quiet options to the
+          interactive parser command line interfaces
+        + The command line interfaces report an OPPPY error as "Error: <message>"
+          on stderr and exit with status 1 (previously the status was 0)
+        + Remove debug print statements from the library, tests, and example parsers
+        + Replace bare except clauses with specific exceptions and enforce this
+          with the E722 style check
+
+    * Corrected defects:
+        + An unreadable pickle file is no longer silently replaced by a new one
+        + The z slice option errors of the series contour parser no longer continue
+          after the error is reported
+        + Mismatched line names, types, and colors are reported with the number of
+          values that were given and expected
+
+    * New Features:
+        + Optional diagnostics (-vb/-qt and the "opppy" logger)
+        + Exceptions that can be caught by programs that use the library
+
+    * Known Defects:
+        + Not all plotting features have been tested.
+        + Only cycle and time data is ignored when listing plot options
+        + Dictionary printing options should be fixed
+        + Long lines (E501) are not enforced yet
+
+
+2026-12-15 Mathew Cleveland <cleveland@lanl.gov>
+    Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
     * OPPPY code style (version not yet bumped):
         + Unreleased changes on the style branch
 

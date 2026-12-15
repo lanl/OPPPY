@@ -50,8 +50,6 @@ class test_opppy_tally(unittest.TestCase):
     for dic, gold_dic in zip(my_dictionary, gold_data):
       assert dic == gold_dic
 
-    print(my_dictionary)
-
   def test_append_tally_dictionary(self):
     """
     This test the append_pickle function
@@ -74,21 +72,16 @@ class test_opppy_tally(unittest.TestCase):
     # Build initial pickle
     append_tally_dictionary(data, tally_files, opppy_parser)
 
-    print(data)
-
     # Append the second tally file
     tally_files = [dir_path + "example_tally2.txt"]
     # Build initial pickle
     append_tally_dictionary(data, tally_files, opppy_parser)
-
-    print(data)
 
     # Append the thrid tally file
     tally_files = [dir_path + "example_tally3.txt"]
     # Build initial pickle
     append_tally_dictionary(data, tally_files, opppy_parser)
 
-    print(data)
     if OPPPY_UPGOLDS:
       goldfile = open(dir_path + "gold_tally.p", "wb")
       pickle.dump(data, goldfile)
@@ -116,7 +109,6 @@ class test_opppy_tally(unittest.TestCase):
     # Build initial pickle
     append_tally_dictionary(data2, tally_files, opppy_parser)
 
-    print(data2)
     # Don't check the version for a match
     data2.pop("version")
     for dic, gold_dic in zip(data2, gold_data):
@@ -136,7 +128,6 @@ class test_opppy_tally(unittest.TestCase):
     # Build initial pickle
     append_tally_dictionary(data3, tally_files, opppy_parser, nthreads=-1)
 
-    print(data3)
     # Don't check the version for a match
     data3.pop("version")
     for dic, gold_dic in zip(data3, gold_data):

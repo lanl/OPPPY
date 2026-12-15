@@ -660,7 +660,7 @@ def print_dump_dictionary_data(data):
           max(data[key][data_key]),
           end="\n",
         )
-      except:
+      except (TypeError, ValueError):
         print("    ", data_key, ": value = ", data[key][data_key], end="\n")
     print("")
   print("######################################################")

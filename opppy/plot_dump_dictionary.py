@@ -86,7 +86,7 @@ class plot_1d_dump_dictionary:
         if yname not in keys:
           return False
       return True
-    except:
+    except (AttributeError, KeyError, TypeError, IndexError):
       return False
 
   def setup_parser(self, parser):
@@ -372,7 +372,7 @@ class plot_2d_dump_dictionary:
         return False
       else:
         return True
-    except:
+    except (AttributeError, KeyError, TypeError, IndexError):
       return False
 
   def setup_parser(self, parser):
@@ -714,7 +714,7 @@ class plot_3d_dump_dictionary:
         return False
       else:
         return True
-    except:
+    except (AttributeError, KeyError, TypeError, IndexError):
       return False
 
   def setup_parser(self, parser):
@@ -941,7 +941,7 @@ class plot_line_series_dictionary:
         if yname not in keys:
           return False
       return True
-    except:
+    except (AttributeError, KeyError, TypeError, IndexError):
       return False
 
   def setup_parser(self, parser):
@@ -1227,7 +1227,7 @@ class plot_2d_series_dictionary:
         return False
       else:
         return True
-    except:
+    except (AttributeError, KeyError, TypeError, IndexError):
       return False
 
   def setup_parser(self, parser):

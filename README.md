@@ -34,3 +34,19 @@ Code style:
 
         git config blame.ignoreRevsFile .git-blame-ignore-revs
 
+Diagnostics and errors:
+    OPPPY only prints the results that were asked for (for example the
+    find max/min values) plus warnings and errors. Diagnostic messages, such
+    as the number of files being read, the progress bar, and notices about the
+    files that were saved, are sent to stderr through the "opppy" logger and are
+    hidden by default. The interactive parser command lines accept -vb
+    (--verbose, use twice for debug messages) to show them and -qt (--quiet) to
+    only show errors. Programs that use the library can configure the "opppy"
+    logger like any other Python logger, or call
+    opppy.diagnostics.set_verbosity.
+
+    The library reports problems by raising an opppy.errors.OPPPYError (or one
+    of its subclasses OPPPYInputError, OPPPYDataError, and OPPPYVersionError).
+    The command line interfaces print "Error: <message>" to stderr and exit with
+    status 1.
+

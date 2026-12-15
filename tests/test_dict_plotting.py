@@ -52,8 +52,6 @@ class test_dict_plotting(unittest.TestCase):
     # Build initial pickle
     append_output_dictionary(data, output_files, opppy_parser)
 
-    print(data)
-
     ploter = plot_dictionary()
     tmp_dir = tempfile.TemporaryDirectory()
     tmp_dir_path = tmp_dir.name + "/"
@@ -63,7 +61,6 @@ class test_dict_plotting(unittest.TestCase):
     args = ploter.parse_input_string(plot_string)
 
     # check if data is available
-    print("Is data available ", ploter.is_data_available(args, data))
 
     # generate a plot given my plotting arguments, dictionary, and data name
     ploter.plot_dict(args, [data], ["my_test_dict"])

@@ -61,8 +61,6 @@ class test_opppy_dump_utils(unittest.TestCase):
     plot_string = "-x cell_id -y temperature"
     args = dump_1d_ploter.parse_input_string(plot_string)
 
-    print("Is data available", dump_1d_ploter.is_data_available(args, data))
-
     # generate a plot given my plotting arguments, dictionary, and data name
     dump_1d_ploter.plot_1d(args, my_dumps, names)
 
@@ -95,8 +93,6 @@ class test_opppy_dump_utils(unittest.TestCase):
     # using interpolate
     plot_string = "-x x -y y -d temperature"
     args = dump_2d_ploter.parse_input_string(plot_string)
-
-    print("Is data available", dump_2d_ploter.is_data_available(args, data))
 
     # generate a plot given my plotting arguments, dictionary, and data name
     dump_2d_ploter.plot_2d(args, data)
@@ -168,8 +164,6 @@ class test_opppy_dump_utils(unittest.TestCase):
     plot_string = "-x z -y y -z x -zs 5 -d temperature -ls"
     args = dump_3d_ploter.parse_input_string(plot_string)
 
-    print("Is data available", dump_3d_ploter.is_data_available(args, data))
-
     # generate a plot given my plotting arguments, dictionary, and data name
     dump_3d_ploter.plot_3d_slice(args, data)
 
@@ -218,8 +212,6 @@ class test_opppy_dump_utils(unittest.TestCase):
     plot_string = "-x time -y density"
     args = dump_1d_ploter.parse_input_string(plot_string)
 
-    print("Is data available", dump_1d_ploter.is_data_available(args, series_data))
-
     # generate a plot given my plotting arguments, dictionary, and data name
     dump_1d_ploter.plot_1d(args, series_data, series_data_names)
 
@@ -253,8 +245,6 @@ class test_opppy_dump_utils(unittest.TestCase):
     plot_string = "-x distance -y temperature -ly"
     args = line_series_ploter.parse_input_string(plot_string)
 
-    print("Is data available", line_series_ploter.is_data_available(args, series_data))
-
     # generate a plot given my plotting arguments, dictionary, and data name
     line_series_ploter.plot_1d_series(args, series_data, series_data_names)
 
@@ -285,8 +275,6 @@ class test_opppy_dump_utils(unittest.TestCase):
     plot_string = "-x x -y y -d temperature -xlab test_x"
     args = contour_series_ploter.parse_input_string(plot_string)
 
-    print("Is data available", contour_series_ploter.is_data_available(args, series_data))
-
     # generate a plot given my plotting arguments, dictionary, and data name
     contour_series_ploter.plot_2d_series(args, series_data)
 
@@ -298,7 +286,6 @@ class test_opppy_dump_utils(unittest.TestCase):
     plot_string = "-x z -y y -d temperature -xlab test_x"
     args = contour_series_ploter.parse_input_string(plot_string)
 
-    print("Is data available", contour_series_ploter.is_data_available(args, series_data))
     # generate a plot given my plotting arguments, dictionary, and data name
     contour_series_ploter.plot_2d_series(args, series_data)
 

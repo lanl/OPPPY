@@ -70,13 +70,13 @@ class plot_dictionary:
         for yname in args.y_value_names:
           data[yname]
       return True
-    except:
+    except (AttributeError, KeyError, TypeError, IndexError):
       try:
         if args.series_key == args.x_value_name:
           return True
         else:
           return False
-      except:
+      except AttributeError:
         return False
 
   def setup_parser(self, parser):
