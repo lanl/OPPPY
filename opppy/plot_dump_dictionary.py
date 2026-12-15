@@ -16,23 +16,21 @@ Dictionary Plotting class
 '''
 
 import matplotlib.pyplot as plt
-import matplotlib.axes as axes
 from matplotlib.colors import LogNorm, SymLogNorm
 from matplotlib.collections import PatchCollection
 from matplotlib.patches import Polygon
 from matplotlib.animation import FuncAnimation
 from matplotlib.animation import ArtistAnimation
-import string, sys, os
+import sys
 import numpy as np
 import re
 import warnings
-from math import *
 import argparse
 import shlex
 from collections import namedtuple
 
-from opppy.plotting_help import *
-from opppy.dump_utils import *
+from opppy.plotting_help import add_plot_options, add_2d_plot_options, get_value_location, strip_pickle_extension
+from opppy.dump_utils import data2gridbox, data2grid, data2grid3Dslice
 
 series_pair = namedtuple("pair", ['index', 'grid'])
 
@@ -131,17 +129,17 @@ class plot_1d_dump_dictionary():
             for yname in args.y_value_names:
                 # clean file names
                 if(args.data_file_name is not None):
-                    outputfile = open(args.data_file_name+'_'+filename.split('/')[-1].strip('.p')+'.'+re.sub(r'[^\w]','',yname)+'.dat', 'w')
+                    outputfile = open(args.data_file_name+'_'+strip_pickle_extension(filename)+'.'+re.sub(r'[^\w]','',yname)+'.dat', 'w')
                 xname = args.x_value_name
                 try:
-                    time_str = ' t='+str("%.5e"%data['time'])
-                except:
+                    time_str = ' t='+str("%.5e"%np.asarray(data['time']).item())
+                except (KeyError, TypeError, ValueError):
                     time_str = ''
                 x = np.array(data[xname])*scale_x
                 y = np.array(data[yname])*scale_y
                 if args.last_time_value is not None:
                     for time, x_value, y_value in zip(data['time'],data[xname],data[yname]):
-                        if value > last_time_value:
+                        if time > args.last_time_value:
                             last_y.append(y_value*scale_y)
                             last_x.append(x_value*scale_x)
                 elif args.last_point_only:
@@ -161,18 +159,18 @@ class plot_1d_dump_dictionary():
     
                     print('# ', header_xlabel, header_ylabel, time_str, file=outputfile)
                     for x_value, y_value in zip(x, y):
-                        outstring = "%.9e"%(x_value*scale_x)+" %.9e"%(y_value*scale_y)+"\n"
+                        outstring = "%.9e"%(x_value)+" %.9e"%(y_value)+"\n"
                         outputfile.write(outstring)
                 data_name = ''                    
                 if(args.data_file_name is not None):
-                    print("data saved as -- "+args.data_file_name+'_'+filename.split('/')[-1].strip('.p')+'.'+re.sub(r'[^\w]','',yname)+'.dat')
+                    print("data saved as -- "+args.data_file_name+'_'+strip_pickle_extension(filename)+'.'+re.sub(r'[^\w]','',yname)+'.dat')
                     outputfile.close()
                 if(args.line_names is not None):
                     if(len(args.line_names) != len(args.y_value_names)):
                         print("number of line names doesn't match the number of plotted lines")
                         print("line names have to be specified either for ALL or NONE of the plotted lines")
-                        print("number of line names = ", len(args.tracer_names))
-                        print("number of y_value_names = ", len(args.tracer_numbers))
+                        print("number of line names = ", len(args.line_names))
+                        print("number of y_value_names = ", len(args.y_value_names))
                         sys.exit()
                     for temp_y_name, line_name in zip(args.y_value_names, args.line_names):
                             if(temp_y_name == yname):
@@ -192,7 +190,7 @@ class plot_1d_dump_dictionary():
                         print("number of line types doesn't match the number of plotted lines")
                         print("line types have to be specified either for ALL or NONE of the lines")
                         print("number of line types = ", len(args.line_types))
-                        print("number of y_value_names = ", len(args.tracer_numbers))
+                        print("number of y_value_names = ", len(args.y_value_names))
                         sys.exit()
                     for temp_y_name, line_type in zip(args.y_value_names, args.line_types):
                         if(temp_y_name == yname):
@@ -200,7 +198,7 @@ class plot_1d_dump_dictionary():
         
                 data_line_color = ''
                 if(args.line_colors is not None):
-                    if(len(args.line_colors) != len(args.filenames)):
+                    if(len(args.line_colors) != len(data_names)):
                         print("number of line colors doesn't match the number of inputs plotted")
                         print("line colors have to be specified either for ALL or NONE of the lines")
                         print("number of line colors = ", len(args.line_colors))
@@ -216,10 +214,7 @@ class plot_1d_dump_dictionary():
                         last_y.append(y[-1])
                 
                 data_name += time_str
-                if(args.plot_max):
-                    last_y.append(sum(sorted(y,reverse=True)[0:2])/3.0)
-                    last_x.append(x[-1])
-                elif(args.plot_arrival):
+                if(args.plot_arrival):
                     continue
                 elif(data_line_color != '' and data_line_type != ''):
                     plt.plot(x,y,label = data_name, linestyle = data_line_type, color = data_line_color)
@@ -230,6 +225,12 @@ class plot_1d_dump_dictionary():
                 else:
                     plt.plot(x,y,label = data_name)
         
+                if(args.plot_max):
+                    max_index = np.argmax(y)
+                    color = plt.gca().lines[-1].get_color()
+                    print(data_name, "max y= ", y[max_index], " @ x=", x[max_index])
+                    plt.plot(x[max_index], y[max_index], linestyle='None', color=color, marker='x', label = data_name + " max y="+str(y[max_index])+" @ x="+str(x[max_index]))
+
                 if(args.plot_arrival):
                     last_x = x[0]
                     last_y = y[0]
@@ -237,19 +238,19 @@ class plot_1d_dump_dictionary():
                         if(y_value>args.y_exceeds_value):
                             dy = (args.y_exceeds_value - last_y)/(y_value - last_y)
                             interp_x = last_x + dy*(x_value-last_x)
-                            print(data_name, "first exceeds ", y_exceeds_value, " at ", interp_x)
+                            print(data_name, "first exceeds ", args.y_exceeds_value, " at ", interp_x)
                             break
                         last_x = x_value
                         last_y = y_value
         
                 if(args.find_max_y):
-                    print(data_name, "max y value ", x[y.index(max(y))], max(y))
+                    print(data_name, "max y value ", x[np.argmax(y)], y.max())
                 if(args.find_min_y):
-                    print(data_name, "max y value ", x[y.index(min(y))], min(y))
+                    print(data_name, "min y value ", x[np.argmin(y)], y.min())
         
             if(args.last_point_only):
                 plt.plot(last_x, last_y, label = data_name)
-            elif(args.plot_arrival or args.plot_max):
+            elif(args.plot_arrival):
                 print(last_x, last_y)
                 plt.plot(last_x, last_y, label = data_name)
         
@@ -278,7 +279,7 @@ class plot_1d_dump_dictionary():
         if(args.log_y):
             plt.yscale("log")
         if(args.figure_name is not None):
-            fig = plt.savefig(args.figure_name, dpi=args.figure_resolution)
+            plt.savefig(args.figure_name, dpi=args.figure_resolution)
             print("Plot save as -- "+args.figure_name)
         elif(not args.hide_plot):
             warnings.filterwarnings("ignore")
@@ -476,9 +477,10 @@ class plot_2d_dump_dictionary():
                     args.x_limits = [min(x),max(x)]
                 if args.y_limits is None:
                     args.y_limits = [min(y),max(y)]
-                griddata = data2gridbox(dictionary, xname, yname, data_name, args.x_limits[0], 
-                        args.y_limits[0], args.x_limits[1], args.y_limits[1], args.num_grid, 
-                        args.interp_method)
+                griddata = data2gridbox(dictionary, xname, yname, data_name,
+                        args.x_limits[0]/args.scale_x, args.y_limits[0]/args.scale_y,
+                        args.x_limits[1]/args.scale_x, args.y_limits[1]/args.scale_y,
+                        args.num_grid, args.interp_method)
             else:
                 if(dictionary[data_name].ndim == 2 and
                    dictionary[data_name].shape[1] == dictionary[xname].shape[0] and 
@@ -490,18 +492,18 @@ class plot_2d_dump_dictionary():
 
           
             if args.log_scale:
-                plt.imshow(griddata[data_name], norm=LogNorm(vmin,vmax) if vmin>0 else
+                plt.imshow(griddata[data_name]*args.scale_value, norm=LogNorm(vmin,vmax) if vmin>0 else
                                     SymLogNorm(linthresh=1.e-3,linscale=1.0,vmin=vmin,vmax=vmax), 
-                           extent=(griddata[xname].min(),griddata[xname].max(),griddata[yname].min(),griddata[yname].max()), origin='lower', cmap='jet')
+                           extent=(griddata[xname].min()*args.scale_x,griddata[xname].max()*args.scale_x,griddata[yname].min()*args.scale_y,griddata[yname].max()*args.scale_y), origin='lower', cmap='jet')
             else:
-                plt.imshow(griddata[data_name], vmin=vmin, vmax=vmax, extent=(griddata[xname].min(),griddata[xname].max(),griddata[yname].min(),griddata[yname].max()), origin='lower', cmap='jet')
+                plt.imshow(griddata[data_name]*args.scale_value, vmin=vmin, vmax=vmax, extent=(griddata[xname].min()*args.scale_x,griddata[xname].max()*args.scale_x,griddata[yname].min()*args.scale_y,griddata[yname].max()*args.scale_y), origin='lower', cmap='jet')
             plt.colorbar()
 
 
         if(args.find_max_value):
-            print(data_name, "max value ", x[y.index(max(data))], x[y.index(max(data))], max(data))
+            print(data_name, "max value ", *get_value_location(data, [x, y]), data.max())
         if(args.find_min_value):
-            print(data_name, "min value ", x[y.index(min(data))], x[y.index(min(data))], min(data))
+            print(data_name, "min value ", *get_value_location(data, [x, y], np.argmin), data.min())
         
         if args.plot_title is not None:
             plt.title(bytes(args.plot_title, "utf-8").decode("unicode_escape"))
@@ -522,7 +524,7 @@ class plot_2d_dump_dictionary():
             plt.grid()
         
         if(args.figure_name is not None):
-            fig = plt.savefig(args.figure_name, bbox_inches='tight', dpi=args.figure_resolution)
+            plt.savefig(args.figure_name, bbox_inches='tight', dpi=args.figure_resolution)
             print("Plot save as -- "+args.figure_name)
         elif(not args.hide_plot):
             warnings.filterwarnings("ignore")
@@ -637,7 +639,7 @@ class plot_3d_dump_dictionary():
             print("data saved as -- "+args.data_file_name+'_'+re.sub(r'[^\w]','',data_name)+'.dat')
             outputfile.close()
         
-        griddata = data2grid3Dslice(dictionary, xname, yname, zname, data_name, args.z_slice,
+        griddata = data2grid3Dslice(dictionary, xname, yname, zname, data_name, args.z_slice/args.scale_z,
                 args.num_grid, args.interp_method)
 
         if(args.data_bounds):
@@ -645,17 +647,17 @@ class plot_3d_dump_dictionary():
             vmax = args.data_bounds[1]
         
         if args.log_scale:
-            plt.imshow(griddata[data_name], norm=LogNorm(vmin,vmax) if vmin>0 else
+            plt.imshow(griddata[data_name]*args.scale_value, norm=LogNorm(vmin,vmax) if vmin>0 else
                                     SymLogNorm(linthresh=1.e-3,linscale=1.0,vmin=vmin,vmax=vmax), 
-                       extent=(griddata[xname].min(),griddata[xname].max(),griddata[yname].min(),griddata[yname].max()), origin='lower', cmap='jet')
+                       extent=(griddata[xname].min()*args.scale_x,griddata[xname].max()*args.scale_x,griddata[yname].min()*args.scale_y,griddata[yname].max()*args.scale_y), origin='lower', cmap='jet')
         else:
-            plt.imshow(griddata[data_name], vmin=vmin,vmax=vmax, extent=(griddata[xname].min(),griddata[xname].max(),griddata[yname].min(),griddata[yname].max()), origin='lower', cmap='jet')
+            plt.imshow(griddata[data_name]*args.scale_value, vmin=vmin,vmax=vmax, extent=(griddata[xname].min()*args.scale_x,griddata[xname].max()*args.scale_x,griddata[yname].min()*args.scale_y,griddata[yname].max()*args.scale_y), origin='lower', cmap='jet')
         plt.colorbar()
         
         if(args.find_max_value):
-            print(data_name, "max value ", x[y.index(max(data))], x[y.index(max(data))], max(data))
+            print(data_name, "max value ", *get_value_location(data, [x, y, z]), data.max())
         if(args.find_min_value):
-            print(data_name, "min value ", x[y.index(min(data))], x[y.index(min(data))], min(data))
+            print(data_name, "min value ", *get_value_location(data, [x, y, z], np.argmin), data.min())
         
         if args.plot_title is not None:
             plt.title(args.plot_title)
@@ -676,7 +678,7 @@ class plot_3d_dump_dictionary():
             plt.grid()
         
         if(args.figure_name is not None):
-            fig = plt.savefig(args.figure_name, dpi=args.figure_resolution)
+            plt.savefig(args.figure_name, dpi=args.figure_resolution)
             print("Plot save as -- "+args.figure_name)
         elif(not args.hide_plot):
             warnings.filterwarnings("ignore")
@@ -778,6 +780,7 @@ class plot_line_series_dictionary():
                     args.scale_y = [args.scale_y[-1]]*len(series_pairs)
 
 
+            xmin = None
             for series_pair, filename, scale_x, scale_y in zip(series_pairs, data_names,args.scale_x,args.scale_y):
                 series_data = series_pair.grid
                 index_key =  next(iter(series_pair.index))
@@ -786,23 +789,17 @@ class plot_line_series_dictionary():
                 if(args.data_file_name is not None):
                     outputfile = open(args.data_file_name+'_'+filename.split('/')[-1]+'.'+re.sub(r'[^\w]','',yname)+'.dat', 'w')
 
-                xmin=(np.array(series_data[0][xname])).min()
-                xmax=(np.array(series_data[0][xname])).max()
-                ymin=(np.array(series_data[0][yname])).min()
-                ymax=(np.array(series_data[0][yname])).max()
                 for data, index_value in zip(series_data, series_pair.index[index_key]):
-                    x = np.array(data[xname])
-                    y = np.array(data[yname])
-                    xmin = np.array([x.min(),xmin]).min()
-                    xmax = np.array([x.max(),xmax]).max()
-                    ymin = np.array([y.min(),ymin]).min()
-                    ymax = np.array([y.max(),ymax]).max()
-                    x = x*scale_x
-                    y = y*scale_y
-                    xmin = xmin*scale_x
-                    xmax = xmax*scale_x
-                    ymin = ymin*scale_y
-                    ymax = ymax*scale_y
+                    # apply scaling before taking the limits so negative scales are handled
+                    x = np.array(data[xname])*scale_x
+                    y = np.array(data[yname])*scale_y
+                    if xmin is None:
+                        xmin, xmax, ymin, ymax = x.min(), x.max(), y.min(), y.max()
+                    else:
+                        xmin = min(x.min(), xmin)
+                        xmax = max(x.max(), xmax)
+                        ymin = min(y.min(), ymin)
+                        ymax = max(y.max(), ymax)
                     if(args.data_file_name is not None):
                         if(args.x_label is not None):
                             header_xlabel = args.x_label
@@ -816,7 +813,7 @@ class plot_line_series_dictionary():
         
                         print('# ', index_key, header_xlabel, header_ylabel, file=outputfile)
                         for x_value, y_value in zip(x, y):
-                            outstring = "%.9e"%(index_value)+" %.9e"%(x_value)+" %.9e"%(y_value)+"\n"
+                            outstring = "%.9e"%(np.asarray(index_value).item())+" %.9e"%(x_value)+" %.9e"%(y_value)+"\n"
                             outputfile.write(outstring)
                 if(args.data_file_name is not None):
                     print("data saved as -- "+args.data_file_name+'_'+filename.split('/')[-1]+'.'+re.sub(r'[^\w]','',yname)+'.dat')
@@ -835,13 +832,13 @@ class plot_line_series_dictionary():
                 data_name = ''                    
                 line, = axes.plot([],[])
                 if(args.line_names is not None):
-                    if(len(args.line_names) != len(args.data_names)):
+                    if(len(args.line_names) != len(data_names)):
                         print("number of line names doesn't match the number of plotted lines")
                         print("line names have to be specified either for ALL or NONE of the plotted lines")
-                        print("number of line names = ", len(args.tracer_names))
-                        print("number of y_value_names = ", len(args.tracer_numbers))
+                        print("number of line names = ", len(args.line_names))
+                        print("number of data names = ", len(data_names))
                         sys.exit()
-                    for temp_name, line_name in zip(args.data_names, args.line_names):
+                    for temp_name, line_name in zip(data_names, args.line_names):
                             if(temp_name == filename):
                                 data_name = filename.split('/')[-1] + " - " + line_name
                 else:
@@ -849,19 +846,19 @@ class plot_line_series_dictionary():
                 
                 data_line_type = ''
                 if(args.line_types is not None):
-                    if(len(args.line_types) != len(args.y_value_names)):
+                    if(len(args.line_types) != len(data_names)):
                         print("number of line types doesn't match the number of plotted lines")
                         print("line types have to be specified either for ALL or NONE of the lines")
                         print("number of line types = ", len(args.line_types))
-                        print("number of y_value_names = ", len(args.tracer_numbers))
+                        print("number of data names = ", len(data_names))
                         sys.exit()
-                    for temp_y_name, line_type in zip(args.y_value_names, args.line_types):
-                        if(temp_y_name == yname):
+                    for temp_filename, line_type in zip(data_names, args.line_types):
+                        if(temp_filename == filename):
                             data_line_type = line_type.strip(' ')
                 
                 data_line_color = ''
                 if(args.line_colors is not None):
-                    if(len(args.line_colors) != len(args.filenames)):
+                    if(len(args.line_colors) != len(data_names)):
                         print("number of line colors doesn't match the number of inputs plotted")
                         print("line colors have to be specified either for ALL or NONE of the lines")
                         print("number of line colors = ", len(args.line_colors))
@@ -1020,35 +1017,25 @@ class plot_2d_series_dictionary():
             # find min and max of the data and write it to a file if necessary
             # clean file names
             if(args.data_file_name is not None):
-                outputfile = open(args.data_file_name+'_'+filename.split('/')[-1]+'.'+re.sub(r'[^\w]','',yname)+'.dat', 'w')
+                # a series spans several dumps so the name is built from the saved data name
+                outputfile_name = args.data_file_name+'_'+re.sub(r'[^\w]','',dname)+'.dat'
+                outputfile = open(outputfile_name, 'w')
 
-            vmin=(np.array(series_data[0][dname])).min()
-            vmax=(np.array(series_data[0][dname])).max()
-            xmin=(np.array(series_data[0][xname])).min()
-            xmax=(np.array(series_data[0][xname])).max()
-            ymin=(np.array(series_data[0][yname])).min()
-            ymax=(np.array(series_data[0][yname])).max()
-            bias = 0.0
+            vmin = None
             for data, index_value in zip(series_data, series_pair.index[index_key]):
-                v = np.array(data[dname])
-                x = np.array(data[xname])
-                y = np.array(data[yname])
-                vmin = np.array([v.min(),vmin]).min()
-                vmax = np.array([v.max(),vmax]).max()
-                xmin = np.array([x.min(),xmin]).min()
-                xmax = np.array([x.max(),xmax]).max()
-                ymin = np.array([y.min(),ymin]).min()
-                ymax = np.array([y.max(),ymax]).max()
-                # apply scaling
-                v = v*args.scale_value
-                x = x*args.scale_x
-                y = y*args.scale_y
-                vmin = vmin*args.scale_value
-                vmax = vmax*args.scale_value
-                xmin = xmin*args.scale_x
-                xmax = xmax*args.scale_x
-                ymin = ymin*args.scale_y
-                ymax = ymax*args.scale_y
+                # apply scaling before taking the limits so negative scales are handled
+                v = np.array(data[dname])*args.scale_value
+                x = np.array(data[xname])*args.scale_x
+                y = np.array(data[yname])*args.scale_y
+                if vmin is None:
+                    vmin, vmax, xmin, xmax, ymin, ymax = v.min(), v.max(), x.min(), x.max(), y.min(), y.max()
+                else:
+                    vmin = min(v.min(), vmin)
+                    vmax = max(v.max(), vmax)
+                    xmin = min(x.min(), xmin)
+                    xmax = max(x.max(), xmax)
+                    ymin = min(y.min(), ymin)
+                    ymax = max(y.max(), ymax)
                 if(args.data_file_name is not None):
                     if(args.x_label is not None):
                         header_xlabel = args.x_label
@@ -1061,11 +1048,11 @@ class plot_2d_series_dictionary():
             
         
                     print('# ', index_key, header_xlabel, header_ylabel, dname, file=outputfile)
-                    for x_value, y_value, v_value in zip(x, y, v):
-                        outstring = "%.9e"%(index_value)+" %.9e"%(x_value)+" %.9e"%(y_value)+" %.9e"%(v_value)+"\n"
+                    for x_value, y_value, v_value in zip(x.ravel(), y.ravel(), v.ravel()):
+                        outstring = "%.9e"%(np.asarray(index_value).item())+" %.9e"%(x_value)+" %.9e"%(y_value)+" %.9e"%(v_value)+"\n"
                         outputfile.write(outstring)
             if(args.data_file_name is not None):
-                print("data saved as -- "+args.data_file_name+'_'+filename.split('/')[-1]+'.'+re.sub(r'[^\w]','',dname)+'.dat')
+                print("data saved as -- "+outputfile_name)
                 outputfile.close()
 
             if(args.find_max_value):
@@ -1074,7 +1061,7 @@ class plot_2d_series_dictionary():
                 print(dname, "min value ", vmin)
 
             # initialize the figure and axes
-            axes = plt.axes(xlim=(xmin,xmax), ylim=(ymin,ymax))
+            plt.axes(xlim=(xmin,xmax), ylim=(ymin,ymax))
                         
             if(args.x_label is not None):
                 plt.xlabel(args.x_label)
@@ -1100,11 +1087,11 @@ class plot_2d_series_dictionary():
                 vmax = args.data_bounds[1]
 
             if args.log_scale:
-                imshow = plt.imshow(series_pair.grid[0][dname], extent=(xmin,xmax,ymin,ymax),
+                imshow = plt.imshow(series_pair.grid[0][dname]*args.scale_value, extent=(xmin,xmax,ymin,ymax),
                                          norm = LogNorm(vmin,vmax) if vmin>0 else
                                     SymLogNorm(linthresh=1.e-3,linscale=1.0,vmin=vmin,vmax=vmax), origin='lower', animated=True, cmap='jet')
             else:
-                imshow = plt.imshow(series_pair.grid[0][dname], extent=(xmin,xmax,ymin,ymax), vmin=vmin, vmax=vmax, origin='lower', animated=True, cmap='jet')
+                imshow = plt.imshow(series_pair.grid[0][dname]*args.scale_value, extent=(xmin,xmax,ymin,ymax), vmin=vmin, vmax=vmax, origin='lower', animated=True, cmap='jet')
             plt.colorbar()
             
             return imshow, xmin, xmax, ymin, ymax, vmin, vmax
@@ -1113,11 +1100,11 @@ class plot_2d_series_dictionary():
         ims = []
         for data in series_pair.grid:
             if args.log_scale:
-                ims.append([plt.imshow(data[args.data_name], extent=(xmin,xmax,ymin,ymax),
+                ims.append([plt.imshow(data[args.data_name]*args.scale_value, extent=(xmin,xmax,ymin,ymax),
                                             norm=LogNorm(vmin,vmax) if vmin>0 else
                                     SymLogNorm(linthresh=1.e-3,linscale=1.0,vmin=vmin,vmax=vmax), origin='lower', animated=True, cmap='jet')])
             else:
-                ims.append([plt.imshow(data[args.data_name], extent=(xmin,xmax,ymin,ymax), vmin=vmin, vmax=vmax, origin='lower', animated=True, cmap='jet')])
+                ims.append([plt.imshow(data[args.data_name]*args.scale_value, extent=(xmin,xmax,ymin,ymax), vmin=vmin, vmax=vmax, origin='lower', animated=True, cmap='jet')])
 
         ani = ArtistAnimation(fig, ims, interval=200, blit=True)
 

@@ -17,7 +17,7 @@ OPPPY_UPGOLDS = os.getenv("OPPPY_UPGOLDS", 'False').lower() in ('true', '1', 't'
 import unittest
 import pickle
 
-from opppy.output import *
+from opppy.output import append_output_dictionary, extract_cycle_data, get_output_lines
 
 class test_opppy_outputs(unittest.TestCase):
   def test_get_output_lines(self):

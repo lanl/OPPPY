@@ -14,16 +14,14 @@ Dictionary Plotting class
 
 '''
 import matplotlib.pyplot as plt
-import matplotlib.axes as axes
-import string, sys, os
+import sys
 import numpy as np
 import re
-from math import *
 import argparse
 import shlex
 import warnings
 
-from opppy.plotting_help import *
+from opppy.plotting_help import add_plot_options, strip_pickle_extension
 
 # Remove empty legend box on all plots
 plt.rcParams['legend.frameon']=False
@@ -61,10 +59,11 @@ class plot_dictionary():
         
         try:
             data = dictionary[args.dictionary_name]
-            x = data[args.x_value_name]
+            # a missing key raises a KeyError and the data is reported as unavailable
+            data[args.x_value_name]
             if not (args.y_value_names[0] == "select_key"):
                 for yname in args.y_value_names:
-                    y = data[yname]
+                    data[yname]
             return True
         except:
             try:
@@ -128,17 +127,16 @@ class plot_dictionary():
             found_arrival = False
             last_x = []
             last_y = []
-            last_z = []
             for yname in args.y_value_names:
                 # clean file names
                 if(args.data_file_name is not None):
-                    outputfile = open(args.data_file_name+'_'+filename.split('/')[-1].strip('.p')+'.'+dictionary_name.replace(' ','_').replace('/','_').replace('#','num')+"."+re.sub(r'[^\w]','',yname)+'.dat', 'w')
+                    outputfile = open(args.data_file_name+'_'+strip_pickle_extension(filename)+'.'+dictionary_name.replace(' ','_').replace('/','_').replace('#','num')+"."+re.sub(r'[^\w]','',yname)+'.dat', 'w')
                 xname = args.x_value_name
                 x = np.array(data[xname])*scale_x
                 y = np.array(data[yname])*scale_y
                 if args.last_time_value is not None:
                     for time, x_value, y_value in zip(data['time'],data[xname],data[yname]):
-                        if value > last_time_value:
+                        if time > args.last_time_value:
                             last_y.append(y_value*scale_y)
                             last_x.append(x_value*scale_x)
                 elif args.last_point_only:
@@ -162,14 +160,14 @@ class plot_dictionary():
                         outputfile.write(outstring)
                 data_name = ''                    
                 if(args.data_file_name is not None):
-                    print("data saved as -- "+args.data_file_name+'_'+filename.split('/')[-1].strip('.p')+'.'+dictionary_name.replace(' ','_').replace('/','_').replace('#','num')+"."+re.sub(r'[^\w]','',yname)+'.dat')
+                    print("data saved as -- "+args.data_file_name+'_'+strip_pickle_extension(filename)+'.'+dictionary_name.replace(' ','_').replace('/','_').replace('#','num')+"."+re.sub(r'[^\w]','',yname)+'.dat')
                     outputfile.close()
                 if(args.line_names is not None):
                     if(len(args.line_names) != len(args.y_value_names)):
                         print("number of line names doesn't match the number of plotted lines")
                         print("line names have to be specified either for ALL or NONE of the plotted lines")
-                        print("number of line names = ", len(args.tracer_names))
-                        print("number of y_value_names = ", len(args.tracer_numbers))
+                        print("number of line names = ", len(args.line_names))
+                        print("number of y_value_names = ", len(args.y_value_names))
                         sys.exit()
                     for temp_y_name, line_name in zip(args.y_value_names, args.line_names):
                             if(temp_y_name == yname):
@@ -189,7 +187,7 @@ class plot_dictionary():
                         print("number of line types doesn't match the number of plotted lines")
                         print("line types have to be specified either for ALL or NONE of the lines")
                         print("number of line types = ", len(args.line_types))
-                        print("number of y_value_names = ", len(args.tracer_numbers))
+                        print("number of y_value_names = ", len(args.y_value_names))
                         sys.exit()
                     for temp_y_name, line_type in zip(args.y_value_names, args.line_types):
                         if(temp_y_name == yname):
@@ -197,7 +195,7 @@ class plot_dictionary():
         
                 data_line_color = ''
                 if(args.line_colors is not None):
-                    if(len(args.line_colors) != len(args.filenames)):
+                    if(len(args.line_colors) != len(data_names)):
                         print("number of line colors doesn't match the number of inputs plotted")
                         print("line colors have to be specified either for ALL or NONE of the lines")
                         print("number of line colors = ", len(args.line_colors))
@@ -215,10 +213,7 @@ class plot_dictionary():
                 if(args.font_size is not None):
                     plt.rcParams.update({'font_size':args.font_size})
                 
-                if(args.plot_max):
-                    last_y.append(sum(sorted(y,reverse=True)[0:2])/3.0)
-                    last_x.append(x[-1])
-                elif(data_line_color != '' and data_line_type != ''):
+                if(data_line_color != '' and data_line_type != ''):
                     plt.plot(x,y,label = data_name, linestyle = data_line_type, color = data_line_color)
                 elif(data_line_color != '' ):
                     plt.plot(x,y,label = data_name, color = data_line_color)
@@ -227,6 +222,12 @@ class plot_dictionary():
                 else:
                     plt.plot(x,y,label = data_name)
         
+                if(args.plot_max):
+                    max_index = np.argmax(y)
+                    color = plt.gca().lines[-1].get_color()
+                    print(data_name, "max y= ", y[max_index], " @ x=", x[max_index])
+                    plt.plot(x[max_index], y[max_index], linestyle='None', color=color, marker='x', label = data_name + " max y="+str(y[max_index])+" @ x="+str(x[max_index]))
+
                 interp_x = x[0]
                 if(args.plot_arrival):
                     found_arrival = False
@@ -245,19 +246,15 @@ class plot_dictionary():
                         print("WARNING: y never exceeds y_exceeds_value="+str(args.y_exceeds_value));
         
                 if(args.find_max_y):
-                    print(data_name, "max y value ", x[y.index(max(y))], max(y))
+                    print(data_name, "max y value ", x[np.argmax(y)], y.max())
                 if(args.find_min_y):
-                    print(data_name, "max y value ", x[y.index(min(y))], min(y))
+                    print(data_name, "min y value ", x[np.argmin(y)], y.min())
         
             if(args.last_point_only):
                 plt.plot(last_x, last_y, label = data_name)
             elif(args.plot_arrival and found_arrival):
                 color=plt.gca().lines[-1].get_color()
                 plt.plot(interp_x, args.y_exceeds_value, linestyle=None, color=color, marker='o', label = data_name + " exceeds y="+str(args.y_exceeds_value)+" @ x="+str(interp_x))
-            elif(args.plot_max):
-                print("max y= "+str(last_y)+" @ x="+str(last_x))
-                color=plt.gca().lines[-1].get_color()
-                plt.plot(last_x, last_y, linestyle=None, color=color, marker='x', label = data_name + " max y="+str(last_y)+" @ x="+str(last_x))
         
         if(args.x_label is not None):
             plt.xlabel(args.x_label)
@@ -284,7 +281,7 @@ class plot_dictionary():
         if(args.log_y):
             plt.yscale("log")
         if(args.figure_name is not None):
-            fig = plt.savefig(args.figure_name, dpi=args.figure_resolution)
+            plt.savefig(args.figure_name, dpi=args.figure_resolution)
             print("Plot save as -- "+args.figure_name)
         elif(not args.hide_plot):
             warnings.filterwarnings("ignore")

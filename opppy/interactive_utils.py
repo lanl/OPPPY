@@ -16,21 +16,32 @@ Interactive utilities define a set of function for command line interaction
   interactive_dump_parser
   interactive_tally_parser
 '''
-import sys
+import io
+import pickle
 import re
-from os import listdir, chdir
-from os.path import isfile, getmtime
-from matplotlib.pyplot import *
+import shlex
+import sys
 import argparse
-from numpy import *
+import matplotlib.pyplot as plt
+from matplotlib.pyplot import (clf, close, draw, figure, legend, savefig, show,
+                               xlabel, xlim, ylabel, ylim)
+from numpy import array
 
 from opppy.version import __version__
-from opppy.dump_utils import *
-from opppy.plot_dictionary import *
-from opppy.plot_dump_dictionary import *
-from opppy.output import *
-from opppy.plotting_help import *
-from opppy.tally import *
+from opppy.dump_utils import (append_case, append_dumps, build_case_data_list,
+                              build_data_list, extract_series_2d,
+                              extract_series_2d_slice, extract_series_line,
+                              extract_series_point, generate_dump_dictionary_list)
+from opppy.plot_dictionary import plot_dictionary
+from opppy.plot_dump_dictionary import (plot_1d_dump_dictionary,
+                                        plot_2d_dump_dictionary,
+                                        plot_3d_dump_dictionary,
+                                        plot_2d_series_dictionary,
+                                        plot_line_series_dictionary,
+                                        series_pair)
+from opppy.output import append_output_dictionary, build_output_dictionary_list
+from opppy.plotting_help import add_plot_options, get_plot_limits, logplot
+from opppy.tally import append_tally_dictionary, build_tally_dictionary_list
 
 def get_option_num(nmax):
     '''
@@ -308,7 +319,6 @@ class interactive_output_parser:
 
         option_parser = self.get_interactive_plot_parser()
         option = option_parser.parse_args(["--new"])
-        ptype = []
         while(1):
           if option.new or option.background:
             close()
@@ -318,13 +328,11 @@ class interactive_output_parser:
             ysize = 5
 
             try:
-                fig = figure(figsize=(xsize,ysize))
+                figure(figsize=(xsize,ysize))
             except:
                 plt.switch_backend('agg')
-                fig = figure(figsize=(xsize,ysize))
+                figure(figsize=(xsize,ysize))
     
-            xlog_flag = 0
-            ylog_flag = 0
     
             counter = 1
             labels = []
@@ -354,10 +362,7 @@ class interactive_output_parser:
                 print()
                 plot_args.y_value_names = get_key_num_vec(keys)
     
-          last_xmin = None
-          last_xmax = None
-          last_ymin = None
-          last_ymax = None
+          last_limits = None
 
           if len(plot_args.scale_x) != len(dictionary_data):
               if len(plot_args.scale_x) == 0:
@@ -375,49 +380,18 @@ class interactive_output_parser:
           for dictionary, name, scale_x, scale_y in zip(dictionary_data, dictionary_names, plot_args.scale_x, plot_args.scale_y):
             data = dictionary[plot_args.dictionary_name]
     
-            xmin = []
-            xmax = []
-            ymin = []
-            ymax = []
             plabels = []
             x = []
             y = []
-            xmin.append(min(data[plot_args.x_value_name]))
-            xmax.append(max(data[plot_args.x_value_name]))
-            ymin.append(min(data[plot_args.y_value_names[0]]))
-            ymax.append(max(data[plot_args.y_value_names[0]]))
-            # material specific plot
             for yname in plot_args.y_value_names:
               x.append(array(data[plot_args.x_value_name]))
-              ymin[-1] = array([ymin[-1],min(data[yname])]).min()
-              ymax[-1] = array([ymin[-1],max(data[yname])]).max()
               plabels.append(label+" "+yname)
               if (option.no_y_names):
                   plabels[-1] = ''
               y.append(array(data[yname]))
-    
-            xmin = array(xmin)
-            xmax = array(xmax)
-            ymin = array(ymin)
-            ymax = array(ymax)
-            if last_xmin is not None:
-              xmin = array([last_xmin,xmin.min()]).min()
-              xmax = array([last_xmax,xmax.max()]).max()
-              ymin = array([last_ymin,ymin.min()]).min()
-              ymax = array([last_ymax,ymax.max()]).max()
-            else:
-              xmin = xmin.min()
-              xmax = xmax.max()
-              ymin = ymin.min()
-              ymax = ymax.max()
-            last_xmin = xmin
-            last_xmax = xmax
-            last_ymin = ymin
-            last_ymax = ymax
-            xmin = xmin*scale_x
-            xmax = xmax*scale_x
-            ymin = ymin*scale_y
-            ymax = ymax*scale_y
+
+            last_limits = get_plot_limits(x[0], y, scale_x, scale_y, last_limits)
+            xmin, xmax, ymin, ymax = last_limits
     
             xlab = plot_args.x_label
             ylab = plot_args.y_label
@@ -438,7 +412,7 @@ class interactive_output_parser:
                   for i in range(len(option.legend_labels)):
                       plabels[i] = option.legend_labels[i]
             if option.plot_size is not None:
-              fig = figure(figsize=(option.plot_size[0],option.plot_size[1]))
+              figure(figsize=(option.plot_size[0],option.plot_size[1]))
               if not option.hide_plot:
                 show(block=False)
     
@@ -675,8 +649,8 @@ class interactive_dump_parser:
         if not 'version' in dumps or not (dumps['version'] == __version__):
           print('')
           print("Error: pickle file does not match this version of OPPPY")
-          if 'version' in data:
-            print(args.pickle_name, "was build with version", data['version'])
+          if 'version' in dumps:
+            print(args.pickle_name, "was build with version", dumps['version'])
           else:
             print("This ", args.pickle_name," has no version")
           print("This version of OPPPY is ", __version__)
@@ -1169,7 +1143,6 @@ class interactive_tally_parser:
 
         option_parser = self.get_interactive_plot_parser()
         option = option_parser.parse_args(["--new"])
-        ptype = []
         while(1):
           if option.new or option.background:
             close()
@@ -1179,13 +1152,11 @@ class interactive_tally_parser:
             ysize = 5
 
             try:
-                fig = figure(figsize=(xsize,ysize))
+                figure(figsize=(xsize,ysize))
             except:
                 plt.switch_backend('agg')
-                fig = figure(figsize=(xsize,ysize))
+                figure(figsize=(xsize,ysize))
     
-            xlog_flag = 0
-            ylog_flag = 0
     
             counter = 1
             labels = []
@@ -1262,10 +1233,7 @@ class interactive_tally_parser:
                 print()
                 plot_args.y_value_names = get_key_num_vec(keys)
     
-          last_xmin = None
-          last_xmax = None
-          last_ymin = None
-          last_ymax = None
+          last_limits = None
           
           if len(plot_args.scale_x) != len(dictionary_data):
               if len(plot_args.scale_x) == 0:
@@ -1282,49 +1250,18 @@ class interactive_tally_parser:
           for dictionary, name, scale_x, scale_y in zip(dictionary_data, dictionary_names, plot_args.scale_x, plot_args.scale_y):
             data = dictionary[plot_args.dictionary_name]
     
-            xmin = []
-            xmax = []
-            ymin = []
-            ymax = []
             plabels = []
             x = []
             y = []
-            xmin.append(min(data[plot_args.x_value_name]))
-            xmax.append(max(data[plot_args.x_value_name]))
-            ymin.append(min(data[plot_args.y_value_names[0]]))
-            ymax.append(max(data[plot_args.y_value_names[0]]))
-            # material specific plot
             for yname in plot_args.y_value_names:
               x.append(array(data[plot_args.x_value_name]))
-              ymin[-1] = array([ymin[-1],min(data[yname])]).min()
-              ymax[-1] = array([ymin[-1],max(data[yname])]).max()
               plabels.append(label+" "+yname)
               if (option.no_y_names):
                   plabels[-1] = ''
               y.append(array(data[yname]))
-    
-            xmin = array(xmin)
-            xmax = array(xmax)
-            ymin = array(ymin)
-            ymax = array(ymax)
-            if last_xmin is not None:
-              xmin = min(last_xmin,xmin.min())
-              xmax = max(last_xmax,xmax.max())
-              ymin = min(last_ymin,ymin.min())
-              ymax = max(last_ymax,ymax.max())
-            else:
-              xmin = xmin.min()
-              xmax = xmax.max()
-              ymin = ymin.min()
-              ymax = ymax.max()
-            last_xmin = xmin
-            last_xmax = xmax
-            last_ymin = ymin
-            last_ymax = ymax
-            xmin = xmin*scale_x
-            xmax = xmax*scale_x
-            ymin = ymin*scale_y
-            ymax = ymax*scale_y
+
+            last_limits = get_plot_limits(x[0], y, scale_x, scale_y, last_limits)
+            xmin, xmax, ymin, ymax = last_limits
     
             xlab = plot_args.x_label
             ylab = plot_args.y_label
@@ -1345,7 +1282,7 @@ class interactive_tally_parser:
                   for i in range(len(option.legend_labels)):
                       plabels[i] = option.legend_labels[i]
             if option.plot_size is not None:
-              fig = figure(figsize=(option.plot_size[0],option.plot_size[1]))
+              figure(figsize=(option.plot_size[0],option.plot_size[1]))
               if not option.hide_plot:
                 show(block=False)
     

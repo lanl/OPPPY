@@ -11,13 +11,11 @@ import os
 
 sys.path.append('..')
 
-import unittest
-from test import support
-import shlex
 import numpy as np
 
-from opppy.interactive_utils import *
-from opppy.plotting_help import *
+import argparse
+from opppy.interactive_utils import interactive_dump_parser
+from opppy.plotting_help import str_vector_to_int_vector
 
 
 '''
@@ -122,7 +120,7 @@ class ensight_opppy_dump_parser():
       for line in geom_lines:
           if "part" in line:
               part_count += 1
-              if part_count is not 1:
+              if part_count != 1:
                   print("Error: multiple parts found in geom file (this is currently not supported by this OPPPY parser")
                   sys.exit(0)
           if "coordinates" in line:

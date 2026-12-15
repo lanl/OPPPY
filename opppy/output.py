@@ -24,9 +24,8 @@ Utilities to extract cycle data from outputs
 #----------------------------------------------------------#
 
 import sys
-import io
-import os
 import math
+import datetime
 import platform
 import numpy as np
 import pickle
@@ -37,7 +36,7 @@ else:
     from multiprocess import Process, Manager, cpu_count
 
 from opppy.version import __version__
-from opppy.progress import *
+from opppy.progress import progress
 
 def append_cycle_data(cycle_data, data, sort_key_string):
     '''
@@ -255,7 +254,6 @@ def get_output_lines(filename,opening_string,closing_string, file_end_string=Non
         ["#cycle 1\nsome data here\n\n","#cycle 2\nsome more data here"]
 
     '''
-    output = []
     output_file = open(filename,'r')
     raw = output_file.readlines()
     cycle_lines = []

@@ -1,11 +1,10 @@
 # a simple example opppy tally parser
 import sys
-import re
 from numpy import array
 
 sys.path.append('..')
 
-from opppy.plotting_help import *
+from opppy.plotting_help import str_vector_to_float_vector
 
 class my_test_opppy_tally_parser():
     '''

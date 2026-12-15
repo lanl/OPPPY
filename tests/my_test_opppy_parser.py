@@ -27,7 +27,6 @@ class my_test_opppy_parser():
       # return dictionary of dictionaries 
       data_dict = {}
       # initial internal dictionaries
-      problem_data_dict = {}
       cycle_info = {}
       test_data1 = {}
       test_data2 = {}

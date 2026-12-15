@@ -23,9 +23,9 @@ if(not SHOW_PLOTS):
 import matplotlib.pyplot as PyPlot
 
 
-from opppy.dump_utils import *
+import pickle
+from opppy.dump_utils import append_dumps, data2grid, data2grid3Dslice, data2gridbox, data2line2d, data2line3d, extract_series_2d, extract_series_2d_slice, extract_series_line, extract_series_point, point_value_1d, point_value_2d, point_value_3d
 import unittest
-import collections.abc
 
 class test_opppy_dump_utils(unittest.TestCase):
     def test_dump_parser(self):
@@ -364,7 +364,8 @@ class test_opppy_dump_utils(unittest.TestCase):
 
     def test_2D_series(self):
         '''
-        Thest the 2D series function
+        Test the 2D series function using grid points that are not equidistant
+        from multiple data points (ties are broken differently across scipy versions)
         '''
         from my_test_opppy_dump_parser import my_test_opppy_dump_parser
 
@@ -372,16 +373,16 @@ class test_opppy_dump_utils(unittest.TestCase):
         dump_parser = my_test_opppy_dump_parser()
         
         data = []
-        filename = dir_path + "example_dump.txt"
+        filename = dir_path + "example_2d_dump.txt"
         # extract all data from the example dump file
         data.append(dump_parser.build_data_dictionary(filename))
-        filename = dir_path + "example_dump2.txt"
+        filename = dir_path + "example_2d_dump_2.txt"
         data.append(dump_parser.build_data_dictionary(filename))
-        filename = dir_path + "example_dump3.txt"
+        filename = dir_path + "example_2d_dump_3.txt"
         data.append(dump_parser.build_data_dictionary(filename))
         check_data = {}
         # extract a 1D data value
-        tracer_t, tracer_grid = extract_series_2d(data,'time',"temperature",['x','y'], npts=5 )
+        tracer_t, tracer_grid = extract_series_2d(data,'time',"temperature",['x','y'], npts=4 )
         check_data['time1'] = np.array([t[0] for t in tracer_t['time']])
         for i in range(len(check_data['time1'])):
             check_data['temperature1'+str(i)] = tracer_grid[i]['temperature']
@@ -389,7 +390,7 @@ class test_opppy_dump_utils(unittest.TestCase):
             check_data['y1'+str(i)] = tracer_grid[i]['y']
         
         print(tracer_t, tracer_grid)
-        tracer_t, tracer_grid = extract_series_2d(data,'time',"temperature",['x','y'], npts=5, box=[2.5, 1.0, 3.5, 1.8] )
+        tracer_t, tracer_grid = extract_series_2d(data,'time',"temperature",['x','y'], npts=4, box=[2.4, 1.0, 3.6, 1.8] )
         check_data['time2'] = np.array([t[0] for t in tracer_t['time']])
         for i in range(len(check_data['time2'])):
             check_data['temperature2'+str(i)] = tracer_grid[i]['temperature']
@@ -429,7 +430,7 @@ class test_opppy_dump_utils(unittest.TestCase):
         data.append(dump_parser.build_data_dictionary(filename))
         check_data = {}
         # extract 2d plane data value
-        tracer_t, tracer_grid = extract_series_2d_slice(data,'time',"temperature",['x','y','z'], 5.0, npts=5 )
+        tracer_t, tracer_grid = extract_series_2d_slice(data,'time',"temperature",['x','y','z'], 1.8, npts=4 )
         check_data['time'] = tracer_t['time']
         check_data['temperature'] = tracer_grid[0]['temperature']
         print(tracer_t, tracer_grid)
@@ -461,10 +462,12 @@ class test_opppy_dump_utils(unittest.TestCase):
         filename = dir_path + "example_dump.txt"
         # extract all data from the example dump file
         data = dump_parser.build_data_dictionary(filename)
+        # the 2D line out needs data with unique x,y positions
+        data2d = dump_parser.build_data_dictionary(dir_path + "example_2d_dump.txt")
 
         check_data = {}
         # plot the data in a bounding box
-        x, y = data2line2d(data, 'x', 'y', 'temperature', 2.5, 1.0, 3.5, 1.8, npts=500, method="linear")
+        x, y = data2line2d(data2d, 'x', 'y', 'temperature', 2.5, 1.0, 3.5, 1.8, npts=500, method="linear")
         check_data['x1'] = x
         check_data['y1'] = y
 
@@ -537,14 +540,14 @@ class test_opppy_dump_utils(unittest.TestCase):
             check_data['x1'+str(i)] = tracer_grid[i]['distance']
  
         print(tracer_t, tracer_grid)
-        tracer_t, tracer_grid = extract_series_line(data2d,'time',"temperature",['x','y'], [5.0, 1.0],  [5.0, 2.0], npts=5 )
+        tracer_t, tracer_grid = extract_series_line(data2d,'time',"temperature",['x','y'], [5.0, 1.0],  [5.0, 2.0], npts=6 )
         check_data['time2'] = np.array([t[0] for t in tracer_t['time']])
         for i in range(len(check_data['time2'])):
             check_data['temperature2'+str(i)] = tracer_grid[i]['temperature']
             check_data['x2'+str(i)] = tracer_grid[i]['distance']
  
         print(tracer_t, tracer_grid)
-        tracer_t, tracer_grid = extract_series_line(data3d,'time',"temperature",['x','y','z'], [5.0, 1.0, 1.2],  [5.0, 2.0, 1.75], npts=5  )
+        tracer_t, tracer_grid = extract_series_line(data3d,'time',"temperature",['x','y','z'], [5.0, 1.0, 1.2],  [5.0, 2.0, 1.75], npts=6  )
         check_data['time3'] = np.array([t[0] for t in tracer_t['time']])
         for i in range(len(check_data['time3'])):
             check_data['temperature3'+str(i)] = tracer_grid[i]['temperature']

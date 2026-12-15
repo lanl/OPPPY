@@ -17,7 +17,6 @@ os.chdir(dir_path)
 
 import os
 import unittest, tempfile
-import shlex
 
 class test_interactive_utils(unittest.TestCase):
     '''
