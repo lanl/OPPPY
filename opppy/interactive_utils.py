@@ -1738,6 +1738,34 @@ class interactive_tally_parser:
     add_verbosity_options(plot_parser)
     plot_parser.set_defaults(func=cli_command(self.plot_tally))
 
+  def load_tally_pickles(self, args):
+    """
+    Load the tally pickle files in args.pickle_files.
+
+    If the user parser has pre_parse and post_parse methods they are called as they are for
+    freshly parsed tally files: pre_parse(args) once, then post_parse(args, data) on each
+    loaded dictionary. This lets options that change the data (for example a derived quantity)
+    apply to pickled data too. A post_parse used with pickles must accept data that was already
+    post-processed and must not rely on anything but args, the data, and what pre_parse sets.
+
+    arguments:
+        args - parsed arguments with the list of pickle file names (pickle_files)
+
+    returns:
+        the list of dictionaries and the list of their names
+    """
+    if hasattr(self.opppy_parser, "pre_parse"):
+      self.opppy_parser.pre_parse(args)
+    dictionaries = []
+    names = []
+    for pickle_file_name in args.pickle_files:
+      names.append(pickle_file_name.split("/")[-1].split(".p")[0])
+      data = pickle.load(open(pickle_file_name, "rb"))
+      if hasattr(self.opppy_parser, "post_parse"):
+        self.opppy_parser.post_parse(args, data)
+      dictionaries.append(data)
+    return dictionaries, names
+
   def plot_tally(self, args):
     """
     Command line based tally plotting tool.
@@ -1757,9 +1785,7 @@ class interactive_tally_parser:
         for data in raw_dictionary_data:
           self.opppy_parser.post_parse(args, data)
     else:
-      for pickle_file_name in args.pickle_files:
-        raw_dictionary_names.append(pickle_file_name.split("/")[-1].split(".p")[0])
-        raw_dictionary_data.append(pickle.load(open(pickle_file_name, "rb")))
+      raw_dictionary_data, raw_dictionary_names = self.load_tally_pickles(args)
 
     y_index = []
     y_names = []
@@ -1961,9 +1987,7 @@ class interactive_tally_parser:
         for data in raw_dictionary_data:
           self.opppy_parser.post_parse(args, data)
     else:
-      for pickle_file_name in args.pickle_files:
-        raw_dictionary_names.append(pickle_file_name.split("/")[-1].split(".p")[0])
-        raw_dictionary_data.append(pickle.load(open(pickle_file_name, "rb")))
+      raw_dictionary_data, raw_dictionary_names = self.load_tally_pickles(args)
 
     option_parser = self.get_interactive_plot_parser()
     option = option_parser.parse_args(["--new"])
