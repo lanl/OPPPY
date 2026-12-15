@@ -11,6 +11,7 @@ import sys
 sys.path.append("..")
 
 import os
+import pickle
 
 dir_path = os.path.dirname(os.path.realpath(__file__)) + "/"
 os.chdir(dir_path)
@@ -456,6 +457,66 @@ class test_interactive_utils(unittest.TestCase):
       )
       == 0
     )
+
+  def test_dump_commands_run_parse_hooks(self):
+    # The test dump parser's pre_parse saves the -ppt option and post_parse adds
+    # "post_parse_test_<ppt>" (a copy of the temperature) to each dump when it is given.
+    tmp_dir = tempfile.TemporaryDirectory()
+    tmp_dir_path = tmp_dir.name + "/"
+    dumps = dir_path + "example_dump*.txt"
+    base = "python my_interactive_parser.py dump "
+    pickle_name = tmp_dir_path + "hooks.p"
+
+    def read_pickle(name):
+      with open(name, "rb") as pickle_file:
+        return pickle.load(pickle_file)
+
+    # pickling post parses the dumps that it adds
+    assert os.system(base + "pickle -pf " + pickle_name + " -ppt abc -df " + dumps) == 0
+    pickled = read_pickle(pickle_name)
+    dump_names = [name for name in pickled if name != "version"]
+    assert len(dump_names) > 1
+    for name in dump_names:
+      assert ("post_parse_test_abc" in pickled[name]) == ("temperature" in pickled[name])
+    # dumps that are already in the pickle are not post parsed again
+    assert (
+      os.system(
+        base + "pickle -pf " + pickle_name + " -ppt def -df " + dir_path + "example_dump.txt"
+      )
+      == 0
+    )
+    pickled = read_pickle(pickle_name)
+    assert "post_parse_test_def" in pickled["example_dump.txt"]
+    assert "post_parse_test_def" not in pickled["example_dump2.txt"]
+
+    # Each plot command must run the hooks for the dump files and for the pickle. The data
+    # name only exists after post_parse (the pickle was made without it) and so the plot works
+    # with -ppt and fails without it.
+    key = "post_parse_test_new"
+    plots = {
+      "dump files": {
+        "1d": "1d -dn " + dir_path + "example_dump.txt -x cell_id -y " + key + " -hp",
+        "point": "point -df " + dumps + " -df " + dumps + " -dk x -p 5 -s time -d " + key,
+        "line": "line -df " + dumps + " -df " + dumps + " -dk x -p0 1 -p1 5 -s time -d " + key,
+        "contour": "contour -df " + dumps + " -dk x y -s time -d " + key + " -np 5 -ls",
+      },
+      "pickle": {
+        "1d": "1d -dn example_dump.txt -pf " + pickle_name + " -x cell_id -y " + key + " -hp",
+        "point": "point -pf " + pickle_name + " " + pickle_name + " -dk x -p 5 -s time -d " + key,
+        "line": "line -pf "
+        + pickle_name
+        + " "
+        + pickle_name
+        + " -dk x -p0 1 -p1 5 -s time -d "
+        + key,
+        "contour": "contour -pf " + pickle_name + " -dk x y -s time -d " + key + " -np 5 -ls",
+      },
+    }
+    quiet = " > /dev/null 2>&1"
+    for source, commands in plots.items():
+      for command, line in commands.items():
+        assert os.system(base + line + " -ppt new" + quiet) == 0, (source, command)
+        assert os.system(base + line + quiet) != 0, (source, command)
 
   def test_pickle_tally(self):
     tmp_dir = tempfile.TemporaryDirectory()

@@ -823,6 +823,12 @@ class interactive_dump_parser:
       opppy_dump_parser a user define parser to extract cycle dictionary data from a user defined outputfile
       argument_parser a user defined argparser object to attach the subparser options to
 
+  The user parser may also define pre_parse(args) and post_parse(args, data). Every command calls
+  pre_parse once before it parses or loads any dump data, and post_parse on each dump dictionary
+  (not on a whole pickle) from every source: dump files, case files, and pickle files. The pickle
+  command only post parses the dumps that it adds or replaces. Since a pickle's dumps are post
+  parsed again when they are plotted, post_parse must accept data that was already post-processed.
+
   """
 
   def __init__(self, opppy_dump_parser, argument_parser):
@@ -840,6 +846,35 @@ class interactive_dump_parser:
     self.plot_series_line_parser(self.subparser)
     self.plot_series_contour_parser(self.subparser)
     add_print_parser(self.subparser, print_pickle_dumps, "dump")
+
+  def pre_parse_dumps(self, args):
+    """
+    Call the optional pre_parse(args) of the user dump parser. It is called once by each
+    command before any dump data is parsed or loaded.
+    """
+    if hasattr(self.dump_parser, "pre_parse"):
+      self.dump_parser.pre_parse(args)
+
+  def post_parse_dumps(self, args, dictionaries):
+    """
+    Call the optional post_parse(args, data) of the user dump parser on each dump dictionary,
+    whether it was parsed from a dump file, built from a case file, or loaded from a pickle. A
+    dump parser's post_parse therefore must accept data that was already post-processed. The
+    dictionaries are changed in place.
+
+    arguments:
+        args - parsed arguments
+        dictionaries - the list of dump dictionaries (entries that are not dictionaries, like a
+          pickle's version, are skipped)
+
+    returns:
+        the list of dictionaries
+    """
+    if hasattr(self.dump_parser, "post_parse"):
+      for data in dictionaries:
+        if isinstance(data, dict):
+          self.dump_parser.post_parse(args, data)
+    return dictionaries
 
   def plot_1d_parser(self, subparser):
     """
@@ -989,20 +1024,32 @@ class interactive_dump_parser:
     plot_parser.set_defaults(func=cli_command(self.plot_3d))
 
   def plot_3d(self, args):
-    dictionaries = generate_dump_dictionary_list(
-      args.dump_names, self.dump_parser, args.key_words, args.pickle_files, args.case_files
+    self.pre_parse_dumps(args)
+    dictionaries = self.post_parse_dumps(
+      args,
+      generate_dump_dictionary_list(
+        args.dump_names, self.dump_parser, args.key_words, args.pickle_files, args.case_files
+      ),
     )
     self.ploter_3d.plot_3d_slice(args, dictionaries[0])
 
   def plot_2d(self, args):
-    dictionaries = generate_dump_dictionary_list(
-      args.dump_names, self.dump_parser, args.key_words, args.pickle_files, args.case_files
+    self.pre_parse_dumps(args)
+    dictionaries = self.post_parse_dumps(
+      args,
+      generate_dump_dictionary_list(
+        args.dump_names, self.dump_parser, args.key_words, args.pickle_files, args.case_files
+      ),
     )
     self.ploter_2d.plot_2d(args, dictionaries[0])
 
   def plot_1d(self, args):
-    dictionaries = generate_dump_dictionary_list(
-      args.dump_names, self.dump_parser, args.key_words, args.pickle_files, args.case_files
+    self.pre_parse_dumps(args)
+    dictionaries = self.post_parse_dumps(
+      args,
+      generate_dump_dictionary_list(
+        args.dump_names, self.dump_parser, args.key_words, args.pickle_files, args.case_files
+      ),
     )
     self.ploter_1d.plot_1d(args, dictionaries, args.dump_names)
 
@@ -1056,11 +1103,17 @@ class interactive_dump_parser:
       args - Parsed input arguments
     """
     dumps = load_pickle_data(args.pickle_name)
+    previous_dumps = dict(dumps)
 
+    self.pre_parse_dumps(args)
     if args.dump_files is not None:
       append_dumps(dumps, args.dump_files, self.dump_parser, args.key_words, args.nthreads)
     else:
       append_case(dumps, args.case_file, self.dump_parser, args.key_words)
+    # each dump is parsed on its own, so only the dumps added by this call are post parsed
+    self.post_parse_dumps(
+      args, [dumps[key] for key in dumps if dumps[key] is not previous_dumps.get(key)]
+    )
 
     pickle.dump(dumps, open(args.pickle_name, "wb"))
     logger.info("Dump Data Saved To: %s", args.pickle_name)
@@ -1166,11 +1219,13 @@ class interactive_dump_parser:
     plot_parser.set_defaults(func=cli_command(self.plot_series_point))
 
   def plot_series_point(self, args):
+    self.pre_parse_dumps(args)
     series_names = []
     series_data = []
     if args.dump_files is not None:
       for dumps in args.dump_files:
         dictionary_list = build_data_list(dumps, self.dump_parser, args.key_words)
+        self.post_parse_dumps(args, dictionary_list)
         tracer_x, tracer_y = extract_series_point(
           dictionary_list,
           args.series_key,
@@ -1191,6 +1246,7 @@ class interactive_dump_parser:
         dictionary_list = []
         for key in list(dictionary.keys()):
           dictionary_list.append(dictionary[key])
+        self.post_parse_dumps(args, dictionary_list)
         tracer_x, tracer_y = extract_series_point(
           dictionary_list, args.series_key, args.data_key, args.dimension_keys, args.point
         )
@@ -1202,6 +1258,7 @@ class interactive_dump_parser:
     elif args.case_files is not None:
       for case_file in args.case_files:
         dictionary_list = build_case_data_list(case_file, None, self.dump_parser, args.key_words)
+        self.post_parse_dumps(args, dictionary_list)
         tracer_x, tracer_y = extract_series_point(
           dictionary_list,
           args.series_key,
@@ -1338,11 +1395,13 @@ class interactive_dump_parser:
 
   def plot_series_line(self, args):
 
+    self.pre_parse_dumps(args)
     series_names = []
     series_data = []
     if args.dump_files is not None:
       for dumps in args.dump_files:
         dictionary_list = build_data_list(dumps, self.dump_parser, args.key_words)
+        self.post_parse_dumps(args, dictionary_list)
         tracer_t, tracer_grid = extract_series_line(
           dictionary_list,
           args.series_key,
@@ -1362,6 +1421,7 @@ class interactive_dump_parser:
         dictionary_list = []
         for key in list(dictionary.keys()):
           dictionary_list.append(dictionary[key])
+        self.post_parse_dumps(args, dictionary_list)
         tracer_t, tracer_grid = extract_series_line(
           dictionary_list,
           args.series_key,
@@ -1378,6 +1438,7 @@ class interactive_dump_parser:
     if args.case_files is not None:
       for case_file in args.case_files:
         dictionary_list = build_case_data_list(case_file, None, self.dump_parser, args.key_words)
+        self.post_parse_dumps(args, dictionary_list)
         tracer_t, tracer_grid = extract_series_line(
           dictionary_list,
           args.series_key,
@@ -1491,8 +1552,10 @@ class interactive_dump_parser:
 
   def plot_series_contour(self, args):
 
+    self.pre_parse_dumps(args)
     if args.dump_files is not None:
       dictionary_list = build_data_list(args.dump_files, self.dump_parser, args.key_words)
+      self.post_parse_dumps(args, dictionary_list)
       tracer_t = {}
       tracer_grid = {}
       if args.z_slice_location is not None:
@@ -1529,6 +1592,7 @@ class interactive_dump_parser:
       dictionary_list = []
       for key in list(dictionary.keys()):
         dictionary_list.append(dictionary[key])
+      self.post_parse_dumps(args, dictionary_list)
       tracer_t = {}
       tracer_grid = {}
       if args.z_slice_location is not None:
@@ -1561,6 +1625,7 @@ class interactive_dump_parser:
       series_data = series_pair(tracer_t, tracer_grid)
     if args.case_file is not None:
       dictionary_list = build_case_data_list(args.case_file, None, self.dump_parser, args.key_words)
+      self.post_parse_dumps(args, dictionary_list)
       tracer_t = {}
       tracer_grid = {}
       if args.z_slice_location is not None:
